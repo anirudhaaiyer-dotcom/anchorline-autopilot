@@ -70,7 +70,7 @@ FAILS = [
     ("no_quote", C(quotes={})),
     ("low_price", Q(price=4.9)),
     ("low_volume", Q(avg_volume=5e5)),
-    ("wide_spread", Q(spread_pct=1.5)),
+    ("wide_spread", Q(spread_pct=3.5)),
     ("trading_halted", Q(halted=True)),
     ("event_not_in_run", C(run_item_ids=set())),
     ("url_unverified", P(url_check=UrlCheck(200, False, ""))),
@@ -113,7 +113,7 @@ def test_gate_passes_clean_proposal():
 
 
 def test_gate_boundaries_pass():
-    ok = [Q(price=5.0), Q(avg_volume=1e6), Q(spread_pct=1.0), P(published_at=NOW - timedelta(hours=18)),
+    ok = [Q(price=5.0), Q(avg_volume=1e6), Q(spread_pct=3.0), P(published_at=NOW - timedelta(hours=18)),
           P(price_at_news=50 / 1.06), P(confidence=0.6), C(entries_today=7), C(day_pnl_pct=-2.9),
           C(window_pnl_pct=-4.9), C(last_exit={"XYZ": date(2026, 12, 14)}), C(today=date(2026, 12, 17)),
           P(published_at=NOW - timedelta(hours=40), filing=True)]

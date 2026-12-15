@@ -10,7 +10,7 @@ from ..news.urlcheck import UrlCheck
 from .days import days_between
 
 _TOKEN = object()
-MAX_SPREAD_PCT = 1.0     # shortcut: fixed sanity bound; move to pilot.yaml if the owner wants it tunable
+MAX_SPREAD_PCT = 3.0     # shortcut: quotes are free-plan IEX top-of-book (thin), so 1% falsely rejected TSLA; owner approved 3% on 2026-12-15
 MIN_ORDER_PCT = 0.5      # shortcut: a buy shrunk below 0.5% of NAV is rejected instead
 
 
