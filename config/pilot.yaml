@@ -1,0 +1,35 @@
+# Pilot numbers. Do not change without owner approval.
+account:
+  start_nav: 100000
+window:
+  first_day: 2026-12-14
+  last_day: 2026-12-18
+  no_entry_day: 2026-12-18   # Friday: flatten only
+sizing:
+  target_position_pct: 4
+  max_position_pct: 8        # hard entry maximum
+  trim_above_pct: 9.5
+  trim_to_pct: 8
+  ceiling_pct: 10            # brief rule 5
+  max_open_positions: 12
+  max_new_entries_per_day: 8
+  cash_reserve_pct: 10
+exits:
+  max_hold_days: 3           # entry day = day 0; legal limit
+  default_hold_days: 2
+  stop_loss_pct: 4
+  review_gain_pct: 6
+risk:
+  min_price: 5
+  min_avg_volume: 1000000
+  news_max_age_hours: 18
+  chase_pct: 6
+  min_confidence: 0.6        # needs owner approval
+  max_per_theme: 2
+  reentry_cooldown_days: 1
+  day_drop_stop_pct: 3
+  window_drop_stop_pct: 5
+  drawdown_liquidate_pct: 10
+report:
+  time_ist: "19:00"
+  stale_hours: 26

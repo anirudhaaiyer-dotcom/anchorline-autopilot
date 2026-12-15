@@ -1,0 +1,67 @@
+# Anchorline Autopilot: DESIGN.md (K0, 2026-12-15)
+
+Status: K0 read-only check. No application code. Owner approval needed before S1.
+
+## 1. Verified now (live probe, 2026-12-15 ~18:30 IST, generic UA)
+| Source | Result | Verdict |
+|---|---|---|
+| Google News RSS per ticker `news.google.com/rss/search?q=AAPL+stock+when:1d` | 200, 90 KB | usable (secondary; links are redirects, URL check must follow them) |
+| Yahoo Finance RSS `feeds.finance.yahoo.com/rss/2.0/headline?s=AAPL` | 200, 13 KB | usable (secondary) |
+| Fed press releases `federalreserve.gov/feeds/press_all.xml` | 200 | usable (macro only, never a BUY alone) |
+| Apple Newsroom `apple.com/newsroom/rss-feed.rss` | 200 | usable (IR example, primary) |
+| NVIDIA IR `investor.nvidia.com/rss/pressrelease.aspx` | 200 | usable (IR example, primary) |
+| BLS `bls.gov/feed/bls_latest.rss` | 403 | drop or find another URL |
+| Treasury `home.treasury.gov/news/press-releases/rss` | 404 | drop or find another URL |
+| SEC EDGAR current-filings atom | 403 without declared User-Agent | NOT tested properly: needs `SEC_USER_AGENT` from owner (I will not invent one) |
+| Alpaca news `data.alpaca.markets/v1beta1/news` | 401 | needs key; free-plan access NOT verified |
+| Alpaca clock `paper-api.alpaca.markets/v2/clock` | 401 | needs key |
+| Finnhub company-news | 401 | needs free key (owner signup); free limits NOT verified |
+
+## 2. From docs search (third-party where marked)
+- Alpaca: free "Basic" market data = IEX only, no latest-15-minute historical queries, ~200 req/min (aggregator source, unverified scope). Paper account is free. News API free limits: not found.
+- Gemini: limits are per project, daily reset midnight Pacific; exact per-model free RPD only visible in AI Studio; third-party tables conflict (20 to 1,500 RPD). Owner holds approved paid key, so quota risk is lower, but must read the limit in AI Studio at K0 and pick model names from config.
+- Cloudflare cron: day-of-week 1=Sunday (docs). Free plan: 5 cron triggers per account; 10 ms CPU per invocation; 100k req/day; UTC only. Our need: about 5 jobs x 1 expression each, fits but is at the cap, so merge into few expressions or count the inbox job carefully.
+- GitHub Actions: schedule is best-effort, can run minutes late, worst at top of the hour; UTC only. Dispatch delays happened (20 Jan 2026 incident). Free minutes for public repos: not confirmed in this search, check billing page. Our 14:40/17:00/20:30/21:30 slots are all clear of :00 except 17:00; move to 17:03.
+- SEC: 10 req/s cap, declared User-Agent required. Current-events feed details not confirmed.
+
+## 3. Conflicts with the brief or arithmetic (brief wins)
+C1. Window already live. Open run today (Tue 15 Dec) is 20:10 IST; nothing is built. Mon and Tue are probably lost.
+C2. 20 completed trades: with no Friday entries and Mon/Tue lost, only Wed and Thu entries remain. 20 needs about 10 per day; `max_new_entries_per_day` = 8, so the ceiling is 16. Owner decides: accept a miss on rule 6, or raise the cap (needs the gate and limits.yaml). Not auto-tuned.
+C3. 12 open positions x 8% hard max = 96% of NAV vs 10% cash reserve. At the 4% target it is 48%, fine. Gate enforces cash reserve first.
+C4. Two entry days also compress the 3-day exit: Thu entries still exit by Fri close; Wed entries by Fri.
+C5. Mr Anand's "everything into the hottest" breaks rule 5; rules win, report says so in one line.
+C6. Quiet-day vs 20-trade pressure: pace never lowers the evidence bar (decided in prompt).
+
+## 4. Draft universe (needs approval)
+Large-cap, liquid, price >= $5, avg volume >= 1M, common stock, no ETFs. Draft: about 60 to 100 S&P 100 names plus a few mid-caps with active IR RSS. Will be built from a public index list in S2 and filtered with Alpaca asset flags (tradable, fractionable) once keys exist. Not fixed yet.
+
+## 5. Mailbox risk (hard rule 12)
+If the bot Gmail is a shared or personal inbox, we read only UNSEEN mail FROM the allowed sender and never mark or touch anything else. Risk: a human opening Karthik's mail first marks it seen, and the bot misses it. Mitigation: dedicated bot account (recommended); else also search SEEN mail from that sender in the last 24 h and dedupe by Message-ID. Owner to confirm which.
+
+## 6. Pre-mortem (ten ways to score zero), mitigation, status
+1. Dead link: verify URL 200 plus content match at buy time; daily link check. [ ]
+2. Bad key or non-paper account: pinned account number, startup assert. [ ]
+3. Missed cron: Worker primary, GitHub backup +10 min, run_id idempotency, catch-up run while market open. [ ]
+4. Provider outage: 4 attempts, fallback model, fail closed, exits still go. [ ]
+5. Model answers SKIP on everything: eval on recent real news before go-live; documented fallback (newest verified item for the most material symbol, full gate). [ ]
+6. Secret leak: redaction, repo and built-site scan test, secrets only in GitHub/Cloudflare secrets. [ ]
+7. Stale dashboard: rebuild after every job, STALE banner at 26 h. [ ]
+8. Bounced email: send only to REPORT_TO, log SMTP result, degraded report path. [ ]
+9. Window-rule breach (3-day, Friday flat, 10%): gate plus golden tests per entry day. [ ]
+10. Mailbox confusion: see section 5. [ ]
+
+## 7. Needed from owner (never paste keys in chat; put in `.env` and GitHub secrets)
+1. Alpaca PAPER key pair and account number in `.env`.
+2. LLM provider and key (expected Gemini paid key), plus the per-model limits shown in AI Studio.
+3. Bot Gmail address and app password; `REPORT_TO`; allowed sender address in env `ALLOWED_SENDER`; second same-domain test address for the inbox test.
+4. GitHub repo name (public) and Pages on.
+5. Cloudflare account (free).
+6. `SEC_USER_AGENT` string you choose.
+7. Optional: free Finnhub key.
+8. Decisions: C2 (20-trade target vs 8/day cap), mailbox (section 5), universe draft.
+
+## 8. Decisions
+D1. Brief wins on any conflict. D2. Secondary sources (Google News, Yahoo) can only support a BUY with a second independent source or a primary source. D3. Alpaca news and Finnhub stay in sources.yaml only after a keyed test. D4. Dropped for now: BLS, Treasury (no working free feed found).
+
+## 9. Not verified in K0
+EDGAR feed (needs UA), Alpaca news and latency, Alpaca paper-order behaviour, Gemini quota and latency under load, Finnhub, GitHub free-minute quota for public repos, Cloudflare to workflow_dispatch call. Each becomes a check in S1 or S5 once keys exist.
