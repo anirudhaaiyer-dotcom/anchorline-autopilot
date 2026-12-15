@@ -96,6 +96,39 @@ def run(job: str, live: bool) -> int:
     return 1 if out["status"] == "degraded" else 0
 
 
+def _llm():
+    config.load_env()
+    return config.load_pilot(), os.environ.get("GEMINI_API_KEY", "")
+
+
+def inbox_cmd(files: list[str], send: bool) -> int:
+    """No files: read UNSEEN mail over IMAP. With .eml files: process those locally (offline test).
+    Acknowledgements are only sent with --send."""
+    from pathlib import Path
+
+    from . import inbox, llm, mailer
+    pilot, key = _llm()
+    ack = (lambda subj, text: mailer.send(subj, text)) if send else (lambda subj, text: print(f"[ack not sent] {subj}\n{text}"))
+    src = (lambda allowed: ((f, Path(f).read_bytes()) for f in files)) if files else None
+    print(inbox.run_inbox(pilot.llm, config.load_limits(), key, llm.generate, ack, src))
+    return 0
+
+
+def report_cmd(send: bool) -> int:
+    from . import llm, mailer, report
+    pilot, key = _llm()
+    out = report.run_report(pilot, pilot.llm, key, llm.generate, (lambda s, t, h: mailer.send(s, t, h)) if send else None)
+    print(out.get("text") or out["status"])
+    return 0
+
+
+def site_cmd(out: str) -> int:
+    from . import site
+    config.load_env()
+    print(f"built {len(list(site.build(config.load_pilot(), out).rglob('*.html')))} pages in {out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["dry-run"]:
@@ -104,5 +137,11 @@ def main(argv: list[str] | None = None) -> int:
         return news(int(argv[1]) if len(argv) > 1 else None)
     if argv[:1] == ["run"] and len(argv) in (2, 3) and argv[1] in JOBS and argv[2:] in ([], ["--live"]):
         return run(argv[1], live=argv[2:] == ["--live"])
-    print("usage: python -m autopilot dry-run | news [max_symbols] | run <open|midday|exit|mark> [--live]")
+    if argv[:1] == ["inbox"]:
+        return inbox_cmd([a for a in argv[1:] if not a.startswith("--")], "--send" in argv)
+    if argv[:1] == ["report"]:
+        return report_cmd("--send" in argv)
+    if argv[:1] == ["site"]:
+        return site_cmd(argv[1] if len(argv) > 1 else "site")
+    print("usage: python -m autopilot dry-run | news [n] | run <open|midday|exit|mark> [--live] | inbox [x.eml ...] [--send] | report [--send] | site [dir]")
     return 2

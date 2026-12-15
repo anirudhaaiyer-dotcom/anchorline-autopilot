@@ -1,7 +1,7 @@
 """Job runner: ties news, judge, gate, orders and exits together. Any failure fails closed:
 no new buys, required exits still go, everything logged."""
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
@@ -55,6 +55,13 @@ def conditions() -> gate.Conditions:
                               "max_new_entries_per_day", "cash_reserve_pct") if r.get(k) is not None}
     return gate.Conditions(paused=bool(r.get("paused")), symbol_blocklist=frozenset(r.get("symbol_blocklist") or []),
                            sector_blocklist=frozenset(r.get("sector_blocklist") or []), **keep)
+
+
+def effective_pilot(pilot: Pilot) -> Pilot:
+    """Hold limit and stop loss can be tightened by email (already clamped to limits.yaml)."""
+    r = logs.read("conditions")[-1] if logs.read("conditions") else {}
+    up = {k: r[k] for k in ("max_hold_days", "stop_loss_pct") if r.get(k) is not None}
+    return pilot.model_copy(update={"exits": pilot.exits.model_copy(update=up)}) if up else pilot
 
 
 def build_ctx(env: Env, rid: str) -> gate.Ctx:
@@ -173,7 +180,8 @@ def place_buys(env: Env, ctx: gate.Ctx, out, secs, st, s: dict) -> None:
         if o is not None:
             orders.poll_fill(env.client, a, o, sleep=env.sleep)
             logs.log("entries", symbol=p.symbol, item_id=p.item_id, event_key=p.event_key,
-                     date=ctx.today.isoformat(), sources=sorted({i.source for i in by[p.symbol].items if i.id in
+                     date=ctx.today.isoformat(), weight=round(p.weight, 3), confidence=p.confidence,
+                     quote=p.quote, reason=p.reason, url=p.url, pct_nav=a.pct_nav, sources=sorted({i.source for i in by[p.symbol].items if i.id in
                                                                 [x for x in out.decisions if x.symbol == p.symbol][0].item_ids}))
             s["buys"].append({"symbol": p.symbol, "pct_nav": a.pct_nav, "url": p.url})
 
@@ -189,7 +197,8 @@ def settle_open_orders(env: Env, s: dict) -> None:
 
 def mark(env: Env, s: dict) -> None:
     acct, pos = env.client.get_account(), env.client.get_all_positions()
-    logs.log("nav", nav=float(acct.equity), cash=float(acct.cash),
+    spy = env.data.quote("SPY")
+    logs.log("nav", nav=float(acct.equity), cash=float(acct.cash), spy=spy.price if spy else None,
              positions=[{"symbol": p.symbol, "qty": float(p.qty), "value": float(p.market_value)} for p in pos])
     done = {(t["symbol"], t["entry_date"]) for t in logs.read("trades")}
     ents = logs.read("entries")
@@ -213,6 +222,7 @@ def mark(env: Env, s: dict) -> None:
 
 def run_job(job: str, env: Env) -> dict:
     rid = runtime.run_id(job, env.now())
+    env = replace(env, pilot=effective_pilot(env.pilot))
     s = {"run_id": rid, "job": job, "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": ""}
     if not runtime.start_run(rid):
         return {**s, "status": "already_ran"}
