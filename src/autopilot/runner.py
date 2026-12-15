@@ -198,11 +198,16 @@ def settle_open_orders(env: Env, s: dict) -> None:
             orders.poll_fill(env.client, ns, type("O", (), {"id": r["order_id"]}), attempts=1, sleep=env.sleep)
 
 
-def mark(env: Env, s: dict) -> None:
+def snapshot_nav(env: Env) -> None:
+    """The dashboard and report read NAV and open positions only from this log."""
     acct, pos = env.client.get_account(), env.client.get_all_positions()
     spy = env.data.quote("SPY")
     logs.log("nav", nav=float(acct.equity), cash=float(acct.cash), spy=spy.price if spy else None,
              positions=[{"symbol": p.symbol, "qty": float(p.qty), "value": float(p.market_value)} for p in pos])
+
+
+def mark(env: Env, s: dict) -> None:
+    snapshot_nav(env)
     done = {(t["symbol"], t["entry_date"]) for t in logs.read("trades")}
     ents = logs.read("entries")
     st = trust_state(env.sources)
@@ -275,6 +280,7 @@ def run_job(job: str, env: Env) -> dict:
                 step("buys", lambda: place_buys(env, ctx, res[0], res[1], st, s))
             if not s["buys"] and not s["errors"]:
                 s["note"] = "no trade" + ("" if res else ": no new news to judge")
+            step("nav", lambda: snapshot_nav(env))      # keep the public pages current after any order job
     else:
         s.update(status="skipped", note=f"job {job} not implemented yet")
     if s["errors"]:

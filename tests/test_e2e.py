@@ -214,3 +214,10 @@ def test_no_margin_or_shorting_possible(world):
     go(env, "open")
     assert all(float(getattr(o, "qty", 0) or 0) >= 0 for o in b.sent)
     assert sum(o.notional and float(o.notional) or 0 for o in b.sent) < 100000 * 0.9   # reserve kept
+
+
+def test_order_job_logs_nav_snapshot_with_open_position(world):
+    env, b = world
+    go(env, "open")
+    last = logs.read("nav")[-1]
+    assert [p["symbol"] for p in last["positions"]] == ["XYZ"] and last["nav"] > 0
