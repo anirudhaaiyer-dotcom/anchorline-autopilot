@@ -41,11 +41,68 @@ def news(limit: int | None = None) -> int:
     return 0
 
 
+JOBS = ("open", "midday", "exit", "mark")
+
+
+class DryClient:
+    """Reads go to the real paper account; orders are swallowed. Nothing is ever submitted."""
+
+    def __init__(self, real):
+        self._real, self.would_send = real, []
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def submit_order(self, req):
+        from types import SimpleNamespace
+        self.would_send.append(req)
+        return SimpleNamespace(id=f"dry-{len(self.would_send)}", status=SimpleNamespace(value="accepted"))
+
+    def get_order_by_id(self, oid):
+        from types import SimpleNamespace
+        return SimpleNamespace(id=oid, status=SimpleNamespace(value="canceled"))
+
+    def get_order_by_client_id(self, coid):
+        raise type("NF", (Exception,), {"status_code": 404})()
+
+
+def run(job: str, live: bool) -> int:
+    """Default is dry: real news, real LLM, real account reads, no orders, logs in a temp dir.
+    --live sends real PAPER orders and writes the real data dir."""
+    import json
+    import tempfile
+
+    config.load_env()
+    if not live:
+        os.environ["AUTOPILOT_DATA_DIR"] = tempfile.mkdtemp(prefix="autopilot-dry-")
+        print(f"DRY RUN: no orders sent; logs in {os.environ['AUTOPILOT_DATA_DIR']}")
+    else:
+        print("LIVE (paper account): orders will be sent")
+    from .clients import SafeHttp, trading_client
+    from .data import LiveData
+    from .news import sources, symbols
+    from .runner import Env, run_job
+
+    real = trading_client()   # exits unless the pinned paper account
+    client = real if live else DryClient(real)
+    env = Env(pilot=config.load_pilot(), universe=symbols.load_universe(), sources=sources.load_sources(),
+              client=client, data=LiveData(real, os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"]),
+              http=SafeHttp(headers={"User-Agent": "Mozilla/5.0 (compatible; AnchorlinePilot/0.1)"}),
+              key=os.environ.get("GEMINI_API_KEY", ""))
+    out = run_job(job, env)
+    print(json.dumps(out, default=str, indent=1))
+    if not live:
+        print(f"would have sent {len(client.would_send)} order(s)")
+    return 1 if out["status"] == "degraded" else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["dry-run"]:
         return dry_run()
     if argv[:1] == ["news"]:
         return news(int(argv[1]) if len(argv) > 1 else None)
-    print("usage: python -m autopilot dry-run | news [max_symbols]")
+    if argv[:1] == ["run"] and len(argv) in (2, 3) and argv[1] in JOBS and argv[2:] in ([], ["--live"]):
+        return run(argv[1], live=argv[2:] == ["--live"])
+    print("usage: python -m autopilot dry-run | news [max_symbols] | run <open|midday|exit|mark> [--live]")
     return 2
