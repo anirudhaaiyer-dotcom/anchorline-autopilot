@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 from pydantic import BaseModel, ValidationError, field_validator
 
-from . import llm, logs
+from . import config, llm, logs
 from .config import Limits, Llm
 
 NUMERIC = ("max_position_pct", "target_position_pct", "max_hold_days", "max_open_positions",
@@ -78,8 +78,18 @@ class Parsed(BaseModel):
         return v[:20]
 
 
+def _fields_note() -> str:
+    """The prompt says 'supported fields' but cannot list them; derive the names from limits.yaml so they never drift."""
+    lim = config.load_limits()
+    return ("Supported fields (use these exact names; plain numbers in the stated unit, never fractions):\n"
+            + "".join(f"- {k}\n" for k in lim.numeric)
+            + "- sector_blocklist, symbol_blocklist, symbol_watchlist: list of strings (tickers in capitals)\n"
+            "- paused: true or false\n- report_time_ist: \"HH:MM\" 24-hour India time\n"
+            "Percent fields are percent numbers (6 means 6%); max_hold_days is days. Any other field is unsupported.")
+
+
 def parse(text: str, subject: str, cfg: Llm, key: str, generate=llm.generate) -> Parsed:
-    system = open("prompts/conditions-v1.md").read()
+    system = open("prompts/conditions-v1.md").read() + "\n" + _fields_note()
     user = f"<email_subject>{subject[:200]}</email_subject>\n<email_body>\n{text.replace('</email_body>', '')}\n</email_body>"
     res = generate(system, user, cfg.conditions_model, cfg, key)
     logs.log("llm_calls", job="conditions", prompt="conditions-v1", model=res.model, tokens_in=res.tokens_in,
@@ -96,6 +106,18 @@ def _num(v):
         return float(v)
     except (TypeError, ValueError):
         return None
+
+
+def _as_list(v) -> list:
+    """Models sometimes send a list as a JSON string or 'A, B'; accept all three."""
+    if isinstance(v, list):
+        return v
+    if isinstance(v, str) and v.strip().startswith("["):
+        try:
+            return json.loads(v)
+        except ValueError:
+            pass
+    return re.split(r"[,\s]+", v) if isinstance(v, str) else [v]
 
 
 def apply(parsed: Parsed, current: dict, limits: Limits) -> tuple[dict, list[str]]:
@@ -121,7 +143,7 @@ def apply(parsed: Parsed, current: dict, limits: Limits) -> tuple[dict, list[str
             row[f] = int(applied) if f in ("max_hold_days", "max_open_positions", "max_new_entries_per_day") else applied
         elif f in LISTS:
             vals = [str(x).strip().upper() if f != "sector_blocklist" else str(x).strip()
-                    for x in (v if isinstance(v, list) else [v]) if str(x).strip()]
+                    for x in _as_list(v) if str(x).strip()]
             row[f] = sorted(set(vals))
             notes.append(f"{f}: now {row[f] or 'empty'}.")
         elif f == "paused":
@@ -130,7 +152,7 @@ def apply(parsed: Parsed, current: dict, limits: Limits) -> tuple[dict, list[str
         elif f == "report_time_ist":
             if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(v)):
                 row[f] = str(v)
-                notes.append(f"report_time_ist: set to {v}.")
+                notes.append(f"report_time_ist: recorded as {v}. The report schedule is fixed, so it still goes at 19:00 IST.")
             else:
                 notes.append(f"report_time_ist: '{v}' is not HH:MM; ignored.")
     for u in parsed.unsupported:

@@ -73,3 +73,7 @@ EDGAR feed (needs UA), Alpaca news and latency, Alpaca paper-order behaviour, Ge
 - D8: Public logs hold masked sender addresses only (`a***@domain`); the report to REPORT_TO shows the same mask.
 - D9: GitHub schedule is the backup trigger, 10 minutes after Cloudflare; `trigger.py` is the single source and `worker/` files are generated from it (tested).
 - S8 status: workflow, Worker, wrangler config, link check and scan are built and tested locally. NOT deployed. NOT run live. Open: propose-model order, eval bar approval, live smoke test, accounts and secrets (docs/GOLIVE.md).
+
+## Fix log (window)
+- 2026-12-15 18:50Z, S6 eval found: the conditions prompt names no field list, so the model invented field names and every email would have been a silent no-op. Fix: `inbox._fields_note()` appends the field names from `limits.yaml` to the system prompt in code (prompt file stays verbatim). Also: list values sent as a JSON string or "A, B" are now accepted; the report_time_ist note no longer claims the schedule moved (it is fixed at 19:00 IST). Eval: `evals/conditions_cases.json`, 12 cases against `gemini-3.1-flash-lite`, 12/12 (first run 5/12 before the fix, 11/12 after the field list). Run: `uv run python evals/run_conditions.py`.
+- 2026-12-15, S5 check: 3 live paper buys (ORCL, PFE, TSLA) match Alpaca order history exactly (ids, qty, price); no broker order missing from our log; rerun of `open` submitted nothing. Account is not flat yet: positions are held to the Thursday and Friday exits.

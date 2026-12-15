@@ -174,3 +174,10 @@ def test_runner_uses_emailed_conditions(monkeypatch):
     assert runner.effective_pilot(config.load_pilot(ROOT / "config/pilot.yaml")).exits.max_hold_days == 1
     c = runner.conditions()
     assert c.paused and "XYZ" in c.symbol_blocklist
+
+
+def test_list_value_as_json_string_or_csv():
+    for v in ('["tsla", "NVDA"]', "tsla, NVDA", ["tsla", "NVDA"]):
+        p = inbox.Parsed(is_change=True, changes=[inbox.Change(field="symbol_blocklist", value=v)])
+        row, _ = inbox.apply(p, {}, config.load_limits())
+        assert row["symbol_blocklist"] == ["NVDA", "TSLA"]
