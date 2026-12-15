@@ -60,10 +60,14 @@ jobs:
           PICKED: ${{ steps.pick.outputs.job }}
         run: uv run python -m autopilot run "$PICKED" --live
       - name: Build dashboard
+        if: ${{ !cancelled() }}
         run: uv run python -m autopilot site site
       - name: Scan before anything is published
+        id: scan
+        if: ${{ !cancelled() }}
         run: uv run python -m autopilot scan data site
       - name: Commit data back
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
         run: |
           git config user.name "autopilot"
           git config user.email "autopilot@users.noreply.github.com"
@@ -71,10 +75,12 @@ jobs:
           git diff --cached --quiet || git commit -m "data: run $(date -u +%FT%TZ)"
           for i in 1 2 3; do git pull --rebase -q && git push -q && break || sleep 5; done
       - uses: actions/upload-pages-artifact@v3
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
         with:
           path: site
   deploy:
     needs: run
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
