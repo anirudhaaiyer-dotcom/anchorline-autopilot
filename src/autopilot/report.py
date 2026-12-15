@@ -87,7 +87,7 @@ def gather(pilot: Pilot, now: datetime | None = None) -> dict:
         "inbox_counts": {s: sum(1 for r in inbox if r.get("status") == s) for s in ("applied", "ignored", "no_change")},
         "ignored": [r for r in inbox if r.get("status") == "ignored"][-5:],
         "trust": trust_latest, "health": health, "cost_today": cost[-1] if cost else None,
-        "cost_total": round(sum(c["usd"] for c in cost), 4), "errors": [e for r in runs[-6:] for e in r.get("errors", [])],
+        "cost_total": round(sum(c["usd"] for c in cost), 4), "errors": [e for r in runs[-6:] for e in r.get("errors", [])] + (logs.read("linkcheck") or [{"failures": []}])[-1]["failures"],
         "halted": runtime.halted(), "last_run": runs[-1] if runs else None,
         "notes": [r["note"] for r in runs[-3:] if r.get("note")],
         "reconcile": logs.read("reconcile_mismatch")[-1:] ,

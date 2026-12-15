@@ -19,8 +19,34 @@ def cron(minute: int, hour: int | str) -> str:
     return f"{minute} {hour} * * {DOW}"
 
 
+BACKUP_DELAY_MIN = 10   # GitHub schedule is the backup: same jobs 10 minutes after Cloudflare (run_id makes it harmless)
+
+
 def github_crons() -> list[str]:
-    return [cron(m, h) for m, h in SCHEDULE.values()] + [INBOX_HOURLY]
+    return [cron(m + BACKUP_DELAY_MIN, h) for m, h in SCHEDULE.values()] + [INBOX_HOURLY]
+
+
+def _job(name: str) -> str:
+    return "inbox" if name.startswith("inbox") else name
+
+
+def job_for_cron(expr: str) -> str | None:
+    """Job for a GitHub backup cron string (used by the workflow); None if unknown."""
+    if expr == INBOX_HOURLY:
+        return "inbox"
+    for name, (m, h) in SCHEDULE.items():
+        if expr == cron(m + BACKUP_DELAY_MIN, h):
+            return _job(name)
+    return None
+
+
+def worker_files() -> dict[str, str]:
+    """Generated so the Worker can never drift from this file."""
+    import json
+    sched = {f"{m}:{h}": _job(n) for n, (m, h) in SCHEDULE.items()}
+    toml = ('name = "anchorline-autopilot-trigger"\nmain = "index.js"\ncompatibility_date = "2026-01-01"\n\n'
+            "[triggers]\ncrons = [" + ", ".join(json.dumps(c) for c in cloudflare_crons()) + "]\n")
+    return {"worker/schedule.json": json.dumps(sched, indent=1) + "\n", "worker/wrangler.toml": toml}
 
 
 def cloudflare_crons() -> list[str]:

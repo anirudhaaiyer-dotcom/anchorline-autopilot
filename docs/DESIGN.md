@@ -65,3 +65,11 @@ D1. Brief wins on any conflict. D2. Secondary sources (Google News, Yahoo) can o
 
 ## 9. Not verified in K0
 EDGAR feed (needs UA), Alpaca news and latency, Alpaca paper-order behaviour, Gemini quota and latency under load, Finnhub, GitHub free-minute quota for public repos, Cloudflare to workflow_dispatch call. Each becomes a check in S1 or S5 once keys exist.
+
+## Decisions and status added during the build
+- D5 (2026-12-15, owner): K0 approved. `max_new_entries_per_day` stays 8; the 20-trade target may be missed and the report states the shortfall.
+- D6: HALT blocks buys only. Sells continue so the book can still reach flat by Friday (brief rule: everything sold by Friday's close).
+- D7: Stops are checked at each run, not as broker-side orders (Alpaca does not support brackets on fractional orders). Window of exposure between runs is accepted.
+- D8: Public logs hold masked sender addresses only (`a***@domain`); the report to REPORT_TO shows the same mask.
+- D9: GitHub schedule is the backup trigger, 10 minutes after Cloudflare; `trigger.py` is the single source and `worker/` files are generated from it (tested).
+- S8 status: workflow, Worker, wrangler config, link check and scan are built and tested locally. NOT deployed. NOT run live. Open: propose-model order, eval bar approval, live smoke test, accounts and secrets (docs/GOLIVE.md).

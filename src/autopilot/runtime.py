@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from . import logs
 
 ET = ZoneInfo("America/New_York")
-JOBS = ("report", "open", "midday", "exit", "mark", "inbox")
+JOBS = ("report", "open", "midday", "exit", "mark", "inbox", "linkcheck")
 
 
 def halted() -> bool:

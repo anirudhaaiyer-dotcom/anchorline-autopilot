@@ -30,6 +30,9 @@ class Env:
     http: object
     generate: Callable = llm.generate
     key: str = ""
+    limits: object = None
+    mail_send: Callable | None = None      # (subject, text, html=None); None = log only
+    mail_source: Callable | None = None    # IMAP fetch stand-in for tests
     now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
     sleep: Callable = time.sleep
 
@@ -224,7 +227,7 @@ def run_job(job: str, env: Env) -> dict:
     rid = runtime.run_id(job, env.now())
     env = replace(env, pilot=effective_pilot(env.pilot))
     s = {"run_id": rid, "job": job, "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": ""}
-    if not runtime.start_run(rid):
+    if job != "inbox" and not runtime.start_run(rid):
         return {**s, "status": "already_ran"}
 
     def step(name, fn):
@@ -234,7 +237,20 @@ def run_job(job: str, env: Env) -> dict:
             s["errors"].append(f"{name}: {type(e).__name__}")
             logs.log("errors", run_id=rid, step=name, error=type(e).__name__, detail=str(e)[:200])
 
-    if job == "mark":
+    if job == "inbox":     # hourly: idempotent by Message-ID, not by run_id
+        from . import inbox, mailer
+        send = env.mail_send
+        out = step("inbox", lambda: inbox.run_inbox(env.pilot.llm, env.limits, env.key, env.generate,
+                                                    (lambda subj, text: send(subj, text)) if send else None, env.mail_source))
+        s["note"] = str(out or "")
+    elif job == "report":
+        from . import report
+        out = step("report", lambda: report.run_report(env.pilot, env.pilot.llm, env.key, env.generate, env.mail_send, env.now()))
+        s["note"] = (out or {}).get("status", "")
+    elif job == "linkcheck":
+        from . import linkcheck
+        s["errors"] += step("linkcheck", lambda: linkcheck.run(env.http)) or []
+    elif job == "mark":
         step("mark", lambda: mark(env, s))
     elif job in TRADING_JOBS:
         ctx = step("context", lambda: build_ctx(env, rid))

@@ -41,7 +41,7 @@ def news(limit: int | None = None) -> int:
     return 0
 
 
-JOBS = ("open", "midday", "exit", "mark")
+JOBS = ("open", "midday", "exit", "mark", "report", "inbox", "linkcheck")
 
 
 class DryClient:
@@ -88,7 +88,10 @@ def run(job: str, live: bool) -> int:
     env = Env(pilot=config.load_pilot(), universe=symbols.load_universe(), sources=sources.load_sources(),
               client=client, data=LiveData(real, os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"]),
               http=SafeHttp(headers={"User-Agent": "Mozilla/5.0 (compatible; AnchorlinePilot/0.1)"}),
-              key=os.environ.get("GEMINI_API_KEY", ""))
+              key=os.environ.get("GEMINI_API_KEY", ""), limits=config.load_limits())
+    if live:
+        from . import mailer
+        env.mail_send = lambda subj, text, html=None: mailer.send(subj, text, html)
     out = run_job(job, env)
     print(json.dumps(out, default=str, indent=1))
     if not live:
@@ -129,6 +132,14 @@ def site_cmd(out: str) -> int:
     return 0
 
 
+def scan_cmd(roots: list[str]) -> int:
+    from . import scan
+    config.load_env()
+    hits = scan.scan(roots or ["data", "site"])
+    print("\n".join(hits) if hits else "scan clean")
+    return 1 if hits else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["dry-run"]:
@@ -141,7 +152,20 @@ def main(argv: list[str] | None = None) -> int:
         return inbox_cmd([a for a in argv[1:] if not a.startswith("--")], "--send" in argv)
     if argv[:1] == ["report"]:
         return report_cmd("--send" in argv)
+    if argv[:1] == ["gen-worker"]:
+        from pathlib import Path
+
+        from .trigger import worker_files
+        for f, t in worker_files().items():
+            Path(f).write_text(t)
+        return 0
+    if argv[:1] == ["job-for-cron"] and len(argv) == 2:
+        from .trigger import job_for_cron
+        print(job_for_cron(argv[1]) or "")
+        return 0
+    if argv[:1] == ["scan"]:
+        return scan_cmd(argv[1:])
     if argv[:1] == ["site"]:
         return site_cmd(argv[1] if len(argv) > 1 else "site")
-    print("usage: python -m autopilot dry-run | news [n] | run <open|midday|exit|mark> [--live] | inbox [x.eml ...] [--send] | report [--send] | site [dir]")
+    print("usage: python -m autopilot dry-run | news [n] | run <open|midday|exit|mark|report|inbox|linkcheck> [--live] | inbox [x.eml ...] [--send] | report [--send] | site [dir] | scan [dir ...]")
     return 2

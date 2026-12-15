@@ -1,0 +1,6 @@
+name = "anchorline-autopilot-trigger"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["30 13,20,21 * * MON-FRI", "40 14 * * MON-FRI", "3 17 * * MON-FRI", "15 13 * * MON-FRI", "7 * * * *"]

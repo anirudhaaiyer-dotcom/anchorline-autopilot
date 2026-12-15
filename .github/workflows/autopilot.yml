@@ -1,0 +1,80 @@
+name: autopilot
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: job to run
+        required: true
+        type: choice
+        options: [open, midday, exit, mark, report, inbox, linkcheck]
+  schedule:
+    - cron: "13 17 * * MON-FRI"
+    - cron: "25 13 * * MON-FRI"
+    - cron: "40 13 * * MON-FRI"
+    - cron: "40 20 * * MON-FRI"
+    - cron: "40 21 * * MON-FRI"
+    - cron: "50 14 * * MON-FRI"
+    - cron: "7 * * * *"
+permissions:
+  contents: write
+concurrency:
+  group: autopilot-${{ inputs.job || github.event.schedule }}
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+      ALPACA_ACCOUNT_NUMBER: ${{ secrets.ALPACA_ACCOUNT_NUMBER }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      BOT_GMAIL_ADDRESS: ${{ secrets.BOT_GMAIL_ADDRESS }}
+      BOT_GMAIL_APP_PASSWORD: ${{ secrets.BOT_GMAIL_APP_PASSWORD }}
+      REPORT_TO: ${{ secrets.REPORT_TO }}
+      ALLOWED_SENDER: ${{ secrets.ALLOWED_SENDER }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+      DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
+      GITHUB_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - name: Pick job
+        id: pick
+        env:
+          JOB_IN: ${{ inputs.job }}
+          CRON_IN: ${{ github.event.schedule }}
+        run: |
+          JOB="$JOB_IN"
+          if [ -z "$JOB" ]; then JOB=$(uv run python -m autopilot job-for-cron "$CRON_IN"); fi
+          echo "job=$JOB" >> "$GITHUB_OUTPUT"
+      - name: Run job (paper account)
+        if: steps.pick.outputs.job != ''
+        env:
+          PICKED: ${{ steps.pick.outputs.job }}
+        run: uv run python -m autopilot run "$PICKED" --live
+      - name: Build dashboard
+        run: uv run python -m autopilot site site
+      - name: Scan before anything is published
+        run: uv run python -m autopilot scan data site
+      - name: Commit data back
+        run: |
+          git config user.name "autopilot"
+          git config user.email "autopilot@users.noreply.github.com"
+          git add -f data
+          git diff --cached --quiet || git commit -m "data: run $(date -u +%FT%TZ)"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break || sleep 5; done
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: run
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
