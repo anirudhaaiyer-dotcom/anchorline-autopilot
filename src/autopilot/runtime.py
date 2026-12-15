@@ -38,8 +38,9 @@ def market_open(client) -> bool:
         return False
 
 
-def may_place_orders(client) -> tuple[bool, str]:
-    if halted():
+def may_place_orders(client, side: str = "buy") -> tuple[bool, str]:
+    # HALT stops buys only: the brief still requires everything sold by Friday's close
+    if halted() and side == "buy":
         return False, "HALT"
     if not market_open(client):
         return False, "market_closed"
