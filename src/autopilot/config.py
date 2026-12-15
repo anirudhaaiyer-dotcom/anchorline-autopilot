@@ -56,6 +56,20 @@ class Report(_M):
     stale_hours: int
 
 
+class Llm(_M):
+    """Model names come from config, never from memory. Empty = not configured yet."""
+    propose_model: str = ""
+    conditions_model: str = ""
+    summary_model: str = ""
+    fallback_model: str = ""
+    attempts: int = 4
+    waits: tuple[float, ...] = (5, 20, 60)
+    timeout_s: float = 60
+    job_budget_s: float = 900
+    price_in_per_m: float = 0.0
+    price_out_per_m: float = 0.0
+
+
 class Pilot(_M):
     account: Account
     window: Window
@@ -63,6 +77,7 @@ class Pilot(_M):
     exits: Exits
     risk: Risk
     report: Report
+    llm: Llm = Llm()
 
 
 class Range(_M):

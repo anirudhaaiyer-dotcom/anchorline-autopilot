@@ -33,3 +33,14 @@ risk:
 report:
   time_ist: "19:00"
   stale_hours: 26
+llm:                         # needs owner: model names and prices (from AI Studio)
+  propose_model: ""
+  conditions_model: ""
+  summary_model: ""
+  fallback_model: ""
+  attempts: 4
+  waits: [5, 20, 60]
+  timeout_s: 60
+  job_budget_s: 900
+  price_in_per_m: 0.0
+  price_out_per_m: 0.0
