@@ -25,8 +25,9 @@ def golden(world):
 
 
 @pytest.fixture(autouse=True)
-def cwd(monkeypatch):
+def cwd(monkeypatch, tmp_path):
     monkeypatch.chdir(ROOT)
+    monkeypatch.setenv("AUTOPILOT_DATA_DIR", str(tmp_path / "data"))    # never touch the real data/
 
 
 # --- number guard ---
