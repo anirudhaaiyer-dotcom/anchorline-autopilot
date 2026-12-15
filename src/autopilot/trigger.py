@@ -40,11 +40,16 @@ def job_for_cron(expr: str) -> str | None:
     return None
 
 
+REPO = "anirudhaaiyer-dotcom/anchorline-autopilot"
+
+
 def worker_files() -> dict[str, str]:
     """Generated so the Worker can never drift from this file."""
     import json
     sched = {f"{m}:{h}": _job(n) for n, (m, h) in SCHEDULE.items()}
-    toml = ('name = "anchorline-autopilot-trigger"\nmain = "index.js"\ncompatibility_date = "2026-01-01"\n\n'
+    # workers_dev = false: cron-only Worker, no public workers.dev URL. GITHUB_REPO is a public repo name, not a secret.
+    toml = ('name = "anchorline-autopilot-trigger"\nmain = "index.js"\ncompatibility_date = "2026-01-01"\nworkers_dev = false\n\n'
+            f'[vars]\nGITHUB_REPO = "{REPO}"\n\n'
             "[triggers]\ncrons = [" + ", ".join(json.dumps(c) for c in cloudflare_crons()) + "]\n")
     return {"worker/schedule.json": json.dumps(sched, indent=1) + "\n", "worker/wrangler.toml": toml}
 
