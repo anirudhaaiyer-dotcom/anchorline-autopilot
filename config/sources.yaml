@@ -1,0 +1,80 @@
+# News sources. trust_prior is the starting mean of Beta trust (weight = 0.2 + 0.8*mean).
+# tested_links are filled from a live fetch (see docs/DESIGN.md).
+sources:
+  - id: google_news
+    tested_links:
+      - "https://news.google.com/rss/articles/CBMiowFBVV95cUxQQThTTkJkSGtSVWtSc1N2R09CTzA4RWdNQkxNTllWMEdIejF1dG1QY3BQRGNzOGtYbnRSSlVSNS1WYWZxX2JyVzNPMGN6ZEV2VEFBdlcydmdzWEJRZUhySlk5Nm8xSnlBZElZVG9UQmFFZGc3QzhWYjJnLU5fdGdmNU9HOWVnUDJnT3luWDRnUl9yUlktTkJJa2xMRHVKYm53QXY0?oc=5"
+      - "https://news.google.com/rss/articles/CBMilwFBVV95cUxPS25oeU5NcHNmODdSMHdyelZxWmoyaDV2Rm03RWp5U19zTU1UM1hFOVdURnMtbzBaTkhET0ZDMXBSdUNkMjVwM19tMk56cG1UOGNPeE81OHBxaXBuTUN4UThZTVhaM19UcWZKcm50MDdjVERad2xqZENQb2syeWNCU0FWSkdiQ3Y1RHF1RFpTVldESlNjUWc0?oc=5"
+      - "https://news.google.com/rss/articles/CBMizgFBVV95cUxOVFozTDRDa3BJR2dYZUFXX1RmQ21BNHEtZEEzcDBycnNMd1pncG1mUE1YcXdtNlV5RnpvWjVTLXlYRjZLbDlQZFFmSldGeXV1Z2lmeEtBVGltbzdrSURkVS0tc25jdzdHbE0ybnJLTktGUkhFNVZuWDRFdkdsT3RyTVN0cHR1RUI0S3piVzhZTFNkalR4S2p5WUV2UlpXd1N6MDloNWFLMjd1WnlUQ2RGR3ZaZW1BbmstSmU2Q3BlNHh1NlZieWtHYXRrcENoZw?oc=5"
+    type: ticker_feed
+    url: "https://news.google.com/rss/search?q={symbol}+stock+when:1d&hl=en-US&gl=US&ceid=US:en"
+    tier: secondary
+    trust_prior: 0.4
+    rate_limit_s: 0.5
+    rationale: Broad per-ticker coverage; secondary aggregator, so a second independent source is needed.
+    note: Links are Google redirects; URL check falls back to the stored excerpt.
+  - id: yahoo_finance
+    tested_links:
+      - "https://investorshub.advfn.com/market-news/article/41866/apple-begins-shipping-mac-mini-computers-assembled-at-houston-manufacturing-facility?.tsrc=rss"
+      - "https://stocktwits.com/news-articles/markets/equity/apple-plans-over-60-b-in-texas-investments-through-2028-as-houston-manufacturing-expands/cN5ycEnRab7?.tsrc=rss"
+      - "https://www.tikr.com/blog/about-20-of-consumers-will-reach-ai-through-an-apple-device-per-dan-ives-anthropic-and-meta-want-that-spot?ref=yahoofinance&tlnk=yf-261215-2hv4r6p6&.tsrc=rss"
+    type: ticker_feed
+    url: "https://feeds.finance.yahoo.com/rss/2.0/headline?s={symbol}&region=US&lang=en-US"
+    tier: secondary
+    trust_prior: 0.4
+    rate_limit_s: 0.5
+    rationale: Per-ticker headlines from syndicated wires.
+  - id: apple_ir
+    tested_links:
+      - "https://www.apple.com/newsroom/2026/12/apple-begins-mac-mini-final-assembly-in-houston/"
+      - "https://www.apple.com/newsroom/2026/12/apple-expands-siri-ai-to-be-even-more-helpful-with-27-3-software-updates/"
+      - "https://www.apple.com/newsroom/2026/12/things-to-try-with-siri-ai/"
+    type: feed
+    url: "https://www.apple.com/newsroom/rss-feed.rss"
+    symbol: AAPL
+    tier: primary
+    trust_prior: 0.7
+    rationale: Company's own newsroom, primary source.
+  - id: nvidia_ir
+    tested_links:
+      - "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Launches-Vera-Rubin-NVL72-Space-Computing-Platform-in-Partnership-With-SpaceX/default.aspx"
+      - "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-and-Partners-Expand-US-Manufacturing-Create-Jobs-and-Invest-in-American-Workers/default.aspx"
+      - "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-and-US-Technology-Leaders-Make-Agents-Faster-and-Safer/default.aspx"
+    type: feed
+    url: "https://investor.nvidia.com/rss/pressrelease.aspx"
+    symbol: NVDA
+    tier: primary
+    trust_prior: 0.7
+    rationale: Company's own press releases, primary source.
+  - id: fed_press
+    tested_links:
+      - "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261211a.htm"
+      - "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261210a.htm"
+      - "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm"
+    type: feed
+    url: "https://www.federalreserve.gov/feeds/press_all.xml"
+    tier: macro
+    macro: true
+    trust_prior: 0.6
+    rationale: Macro context only; never a BUY on its own.
+  - id: sec_edgar
+    type: feed
+    url: "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=8-K&output=atom"
+    tier: primary
+    trust_prior: 0.8
+    enabled: false
+    note: Disabled until the owner supplies SEC_USER_AGENT and a keyed test passes.
+  - id: alpaca_news
+    type: feed
+    url: "https://data.alpaca.markets/v1beta1/news"
+    tier: secondary
+    trust_prior: 0.5
+    enabled: false
+    note: Disabled until a keyed test shows it is on the free plan.
+  - id: finnhub
+    type: feed
+    url: "https://finnhub.io/api/v1/company-news"
+    tier: secondary
+    trust_prior: 0.5
+    enabled: false
+    note: Disabled until the owner supplies a free key.

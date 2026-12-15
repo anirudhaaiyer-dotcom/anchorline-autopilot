@@ -1,0 +1,53 @@
+symbol,name,aliases,sector
+AAPL,Apple Inc.,Apple,Technology
+MSFT,Microsoft Corporation,Microsoft,Technology
+NVDA,NVIDIA Corporation,NVIDIA|Nvidia,Technology
+AVGO,Broadcom Inc.,Broadcom,Technology
+ORCL,Oracle Corporation,Oracle,Technology
+ADBE,Adobe Inc.,Adobe,Technology
+CRM,Salesforce Inc.,Salesforce,Technology
+AMD,Advanced Micro Devices,AMD|Advanced Micro Devices,Technology
+INTC,Intel Corporation,Intel,Technology
+CSCO,Cisco Systems,Cisco,Technology
+QCOM,Qualcomm,Qualcomm,Technology
+TXN,Texas Instruments,Texas Instruments,Technology
+IBM,International Business Machines,IBM,Technology
+AMZN,Amazon.com Inc.,Amazon,Consumer Discretionary
+GOOGL,Alphabet Inc.,Alphabet|Google,Communication
+META,Meta Platforms,Meta Platforms,Communication
+NFLX,Netflix Inc.,Netflix,Communication
+DIS,Walt Disney Company,Walt Disney|Disney,Communication
+TSLA,Tesla Inc.,Tesla,Consumer Discretionary
+HD,Home Depot,Home Depot,Consumer Discretionary
+MCD,McDonald's,McDonald's,Consumer Discretionary
+NKE,Nike Inc.,Nike,Consumer Discretionary
+WMT,Walmart Inc.,Walmart,Consumer Staples
+COST,Costco Wholesale,Costco,Consumer Staples
+PG,Procter & Gamble,Procter & Gamble,Consumer Staples
+KO,Coca-Cola Company,Coca-Cola,Consumer Staples
+PEP,PepsiCo Inc.,PepsiCo,Consumer Staples
+JPM,JPMorgan Chase,JPMorgan,Financials
+BAC,Bank of America,Bank of America,Financials
+WFC,Wells Fargo,Wells Fargo,Financials
+GS,Goldman Sachs,Goldman Sachs,Financials
+MS,Morgan Stanley,Morgan Stanley,Financials
+V,Visa Inc.,Visa,Financials
+MA,Mastercard Inc.,Mastercard,Financials
+UNH,UnitedHealth Group,UnitedHealth,Health Care
+JNJ,Johnson & Johnson,Johnson & Johnson,Health Care
+PFE,Pfizer Inc.,Pfizer,Health Care
+MRK,Merck & Co.,Merck,Health Care
+LLY,Eli Lilly,Eli Lilly,Health Care
+ABBV,AbbVie Inc.,AbbVie,Health Care
+TMO,Thermo Fisher Scientific,Thermo Fisher,Health Care
+ABT,Abbott Laboratories,Abbott,Health Care
+XOM,Exxon Mobil,Exxon Mobil|ExxonMobil,Energy
+CVX,Chevron Corporation,Chevron,Energy
+COP,ConocoPhillips,ConocoPhillips,Energy
+CAT,Caterpillar Inc.,Caterpillar,Industrials
+DE,Deere & Company,Deere,Industrials
+BA,Boeing Company,Boeing,Industrials
+GE,GE Aerospace,GE Aerospace,Industrials
+HON,Honeywell International,Honeywell,Industrials
+UPS,United Parcel Service,UPS|United Parcel Service,Industrials
+LMT,Lockheed Martin,Lockheed Martin,Industrials

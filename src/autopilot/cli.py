@@ -24,9 +24,28 @@ def dry_run() -> int:
     return 0
 
 
+def news(limit: int | None = None) -> int:
+    """Fetch every enabled source, store new items, print the last 24 h by source."""
+    from collections import Counter
+
+    from .clients import SafeHttp
+    from .news import items, sources, symbols
+
+    config.load_env()
+    uni = symbols.load_universe()
+    http = SafeHttp(headers={"User-Agent": "Mozilla/5.0 (compatible; AnchorlinePilot/0.1)"})
+    got = sources.collect(sources.load_sources(), uni, http, limit)
+    print(f"fetched {len(got)} mapped items, {len(items.save_new(got))} new")
+    for src, n in sorted(Counter(i.source for i in items.recent(24)).items()):
+        print(f"  {src}: {n}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["dry-run"]:
         return dry_run()
-    print("usage: python -m autopilot dry-run")
+    if argv[:1] == ["news"]:
+        return news(int(argv[1]) if len(argv) > 1 else None)
+    print("usage: python -m autopilot dry-run | news [max_symbols]")
     return 2
