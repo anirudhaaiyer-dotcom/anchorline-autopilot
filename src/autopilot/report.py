@@ -224,10 +224,9 @@ CANDIDATES WE DECLINED
 {% for r in d.rejections[-5:] %}- {{ r.symbol }} ({{ r.codes|join(', ') }})
 {% endfor %}
 
-{% endif %}{% if d.ignored %}
-EMAILS NOT ACTED ON (sender not verified)
-{% for r in d.ignored %}- from {{ r.sender }}: {{ r.subject }}
-{% endfor %}
+{% endif %}{% if d.inbox_counts.ignored %}
+EMAILS NOT ACTED ON
+{{ d.inbox_counts.ignored }} email(s) from unverified senders were left untouched.
 
 {% endif %}
 RUNNING COST
@@ -262,7 +261,7 @@ HTML = ENV.from_string("""<!doctype html><html lang="en"><meta charset="utf-8"><
 <h2 style="font-size:15px;margin:18px 0 4px">Plan for today</h2><p>{{ plan }}</p>
 <h2 style="font-size:15px;margin:18px 0 4px">Standing conditions</h2><p>{{ cond }}</p>
 {% if d.rejections %}<h2 style="font-size:15px;margin:18px 0 4px">Candidates we declined</h2>{% for r in d.rejections[-5:] %}<p style="margin:4px 0">{{ r.symbol }} ({{ r.codes|join(', ') }})</p>{% endfor %}{% endif %}
-{% if d.ignored %}<h2 style="font-size:15px;margin:18px 0 4px">Emails not acted on (sender not verified)</h2>{% for r in d.ignored %}<p style="margin:4px 0">from {{ r.sender }}: {{ r.subject }}</p>{% endfor %}{% endif %}
+{% if d.inbox_counts.ignored %}<h2 style="font-size:15px;margin:18px 0 4px">Emails not acted on</h2><p>{{ d.inbox_counts.ignored }} email(s) from unverified senders were left untouched.</p>{% endif %}
 <h2 style="font-size:15px;margin:18px 0 4px">Running cost</h2>
 <p>Model usage yesterday: ${{ '%.4f'|format(d.cost_today.usd if d.cost_today else 0) }}. Infrastructure: $0 (free tiers). Cumulative: ${{ '%.4f'|format(d.cost_total) }}.</p>
 {% if d.vercel_url %}<p><a href="{{ d.vercel_url }}karthik/"><b>Open the full dashboard</b></a>{% if d.dashboard_url %} &middot; <a href="{{ d.dashboard_url }}karthik/">live mirror, refreshed after every run</a>{% endif %}</p>{% elif d.dashboard_url %}<p><a href="{{ d.dashboard_url }}karthik/"><b>Open the full dashboard</b></a></p>{% endif %}

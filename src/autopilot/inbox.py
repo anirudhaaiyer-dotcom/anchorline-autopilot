@@ -3,6 +3,7 @@ mx.google.com show dkim or dmarc pass can change conditions, and only through a 
 clamped to limits.yaml. Everything else is logged (masked) and ignored. Never opens links or
 attachments, never replies to anyone but REPORT_TO."""
 import email
+import hashlib
 import email.policy
 import email.utils
 import json
@@ -176,13 +177,14 @@ def process_message(raw: bytes, msg_id: str, cfg: Llm, limits: Limits, key: str,
                     generate=llm.generate, ack=None) -> str:
     """One message end to end. Returns a status word. `ack(subject, text)` sends the acknowledgement
     to REPORT_TO (injected; None means log only)."""
+    msg_id = hashlib.sha256(msg_id.encode()).hexdigest()[:16]   # a Message-ID looks like an address; the public log keeps only a hash
     if any(r.get("msg_id") == msg_id for r in logs.read("inbox")):
         return "already_processed"
     msg = email.message_from_bytes(raw, policy=email.policy.default)
     who, subject = mask(_from_addr(msg)), str(msg.get("Subject", ""))[:120]
     ok, why = verify(raw, allowed)
     if not ok:
-        logs.log("inbox", msg_id=msg_id, sender=who, subject=subject, status="ignored", reason=why)
+        logs.log("inbox", msg_id=msg_id, status="ignored", reason=why)   # never the sender or subject of mail we do not act on
         return "ignored"
     parsed = parse(body_text(raw), subject, cfg, key, generate)
     if not parsed.is_change or not parsed.changes:

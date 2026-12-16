@@ -69,10 +69,12 @@ def test_forged_auth_header_below_real_one_is_not_trusted():
     assert run(raw)[0] == "ignored"
 
 
-def test_ignored_sender_logged_masked_never_in_full():
+def test_ignored_mail_logs_no_sender_no_subject_only_a_hash():
     run(mail(frm="eve@evil.test", ar=None))
     row = logs.read("inbox")[0]
-    assert row["sender"] == "e***@evil.test" and "eve@" not in json.dumps(logs.read("inbox"))
+    blob = json.dumps(logs.read("inbox"))
+    assert row["status"] == "ignored" and "sender" not in row and "subject" not in row
+    assert "eve" not in blob and "evil.test" not in blob and "@" not in blob
 
 
 def test_same_message_not_processed_twice():
