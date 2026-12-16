@@ -114,7 +114,7 @@ def _leaves(o, out):
         out.update(float(x.replace(",", "")) for x in NUM.findall(o) if x.replace(",", "").replace(".", "", 1).lstrip("-").isdigit())
 
 
-UNIT = re.compile(r"(\d[\d,]*)[- ](session|trade)s?\b")
+UNIT = re.compile(r"(\d[\d,]*)[- ](?:[A-Za-z]+ ){0,2}?(session|trade)s?\b")   # also catches "3 trading sessions"
 
 
 def _units_ok(text: str, data: dict) -> bool:
@@ -168,8 +168,7 @@ def summary(d: dict, cfg, key: str, generate=None) -> str:
         return template_summary(d)
     try:
         system = open("prompts/summary-v1.md").read()
-        slim = {k: d[k] for k in ("nav", "total_ret_pct", "spy_ret_pct", "day_change_pct", "n_closed", "n_open", "win_rate",
-                                  "sessions_left", "need")} | {"target": TARGET_TRADES}
+        slim = {k: d[k] for k in ("nav", "total_ret_pct", "spy_ret_pct", "day_change_pct", "n_closed", "n_open", "win_rate")} | {"target": TARGET_TRADES}   # session and remaining-trade counts stay out: the letter states them itself
         res = generate(system, str(slim), cfg.summary_model, cfg, key)
         logs.log("llm_calls", job="summary", prompt="summary-v1", model=res.model, tokens_in=res.tokens_in,
                  tokens_out=res.tokens_out, attempt=1)

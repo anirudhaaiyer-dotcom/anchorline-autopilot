@@ -149,9 +149,9 @@ def test_site_escapes_untrusted_text(world, tmp_path):
 def test_summary_flattens_json_mode_output():
     d = {"nav": 100000.0, "total_ret_pct": 0.0, "spy_ret_pct": None, "day_change_pct": 0.0, "n_closed": 0, "n_open": 0,
          "win_rate": None, "sessions_left": 4, "need": 20}
-    gen = lambda *a: llm.Result('["NAV 100000.0, total return 0.0 percent.", "4 sessions left, 20 trades needed."]', "m", 5, 5)  # noqa: E731
+    gen = lambda *a: llm.Result('["NAV 100000.0, total return 0.0 percent.", "0 of 20 trades completed."]', "m", 5, 5)  # noqa: E731
     out = report.summary(d, CFG, "k", gen)
-    assert out == "NAV 100000.0, total return 0.0 percent. 4 sessions left, 20 trades needed." and "[" not in out
+    assert out == "NAV 100000.0, total return 0.0 percent. 0 of 20 trades completed." and "[" not in out
 
 
 def test_plain_text_report_is_not_html_escaped(world):

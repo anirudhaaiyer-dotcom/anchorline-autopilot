@@ -58,6 +58,10 @@ def test_number_guard_rejects_a_right_number_with_the_wrong_unit():
     d = {"sessions_left": 4, "need": 17, "n_closed": 0, "n_open": 3, "target": 20}
     assert report.number_guard("4 sessions left, 17 more trades, 0 of 20 trades completed.", d)
     assert not report.number_guard("4 sessions remaining toward the 20-session target.", d)
+    assert not report.number_guard("We have 4 trading sessions left toward our target of 20.", d | {"sessions_left": 3})
+    slim = {"n_closed": 0, "n_open": 3, "target": 20}   # what the model is actually given: no session or remaining-trade figures
+    assert not report.number_guard("We hold 3 open positions, leaving 3 trading sessions left to reach our target of 20.", slim)
+    assert report.number_guard("We hold 3 open positions and have completed 0 of 20 trades.", slim)
     assert not report.number_guard("Need 4 trades.", d)
 
 
