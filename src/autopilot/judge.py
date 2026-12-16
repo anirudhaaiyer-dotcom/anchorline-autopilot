@@ -92,11 +92,14 @@ def judge(sections: list[Section], conditions: str, cfg: Llm, key: str,
           generate=llm.generate) -> Output:
     """One LLM call per run. Invalid output gets one retry on the same model, then fails
     closed. llm.LlmError / llm.Unreachable propagate: the caller treats them as no new buys."""
-    system, sha = load_prompt("propose-v1")
+    system, _ = load_prompt("propose-v1")
+    book, _ = load_prompt("playbook-v1")
+    system = system + "\n\n" + book
+    sha = hashlib.sha256(system.encode()).hexdigest()[:12]
     user = build_prompt(sections, conditions)
     for attempt in (1, 2):
         res = generate(system, user, cfg.propose_model, cfg, key)
-        logs.log("llm_calls", job="propose", prompt="propose-v1", prompt_sha=sha, model=res.model,
+        logs.log("llm_calls", job="propose", prompt="propose-v1+playbook-v1", prompt_sha=sha, model=res.model,
                  tokens_in=res.tokens_in, tokens_out=res.tokens_out, attempt=attempt)
         try:
             return validate_output(res.text, sections)

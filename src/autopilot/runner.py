@@ -119,7 +119,9 @@ def judge_news(env: Env, ctx: gate.Ctx, held: set[str], st) -> tuple | None:
         secs.append(judge.Section(symbol=s, name=env.universe[s].name, sector=env.universe[s].sector,
                                   held=s in held, price=q.price if q else None,
                                   trust={i.source: round(w(i), 2) for i in bysym[s]}, items=bysym[s]))
-    out = judge.judge(secs, "no restrictions", env.pilot.llm, env.key, env.generate)
+    notes = (logs.read("conditions")[-1].get("desk_notes") if logs.read("conditions") else "") or ""
+    out = judge.judge(secs, f"Desk notes from the portfolio manager: {notes}" if notes else "no restrictions",
+                      env.pilot.llm, env.key, env.generate)
     logs.log("judged", ids=[i.id for sec in secs for i in sec.items], symbols=ranked,
              injection=out.injection_suspected_ids)
     return out, secs

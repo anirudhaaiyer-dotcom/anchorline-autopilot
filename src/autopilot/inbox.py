@@ -84,7 +84,7 @@ def _fields_note() -> str:
     return ("Supported fields (use these exact names; plain numbers in the stated unit, never fractions):\n"
             + "".join(f"- {k}\n" for k in lim.numeric)
             + "- sector_blocklist, symbol_blocklist, symbol_watchlist: list of strings (tickers in capitals)\n"
-            "- paused: true or false\n- report_time_ist: \"HH:MM\" 24-hour India time\n"
+            "- paused: true or false\n- desk_notes: short text (max 400 chars) of market guidance for the analyst, only when the sender gives a view such as 'be cautious on banks'; empty string clears it\n- report_time_ist: \"HH:MM\" 24-hour India time\n"
             "Percent fields are percent numbers (6 means 6%); max_hold_days is days. Any other field is unsupported.")
 
 
@@ -127,7 +127,12 @@ def apply(parsed: Parsed, current: dict, limits: Limits) -> tuple[dict, list[str
     allowed = set(limits.numeric) | set(limits.other)
     for ch in parsed.changes:
         f, v = ch.field, ch.value
-        if f not in allowed:
+        if f == "desk_notes":
+            # Text guidance for the judge only. It never reaches limits, sizing or the gate.
+            text = re.sub(r"\s+", " ", str(v or "")).strip()[:400]
+            row[f] = text
+            notes.append(f"desk_notes: {'recorded for the analyst.' if text else 'cleared.'}")
+        elif f not in allowed:
             notes.append(f"Unsupported field '{f}': not changeable by email.")
         elif f in limits.numeric:
             n = _num(v)

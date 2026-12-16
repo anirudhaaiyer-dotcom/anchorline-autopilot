@@ -166,7 +166,7 @@ def test_invalid_then_valid_retries_once_and_logs(data):
     assert judge.judge(SEC, "none", CFG, "k", g).decisions[0].symbol == "XYZ"
     assert len(g.calls) == 2
     row = logs.read("llm_calls")[0]
-    assert row["prompt"] == "propose-v1" and len(row["prompt_sha"]) == 12 and row["tokens_in"] == 7
+    assert row["prompt"] == "propose-v1+playbook-v1" and len(row["prompt_sha"]) == 12 and row["tokens_in"] == 7
 
 
 def test_two_invalid_fails_closed_without_fallback_model(data):
