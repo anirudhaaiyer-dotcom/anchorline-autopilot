@@ -37,3 +37,8 @@ def update(b: Beta, net_return: float, spy_return: float | None = None,
 def needs_second_source(b: Beta, floor: float = 0.45) -> bool:
     """Low-trust sources need a second independent source."""
     return weight(b) < W_MIN + (W_MAX - W_MIN) * floor
+
+
+def restricted(b: Beta, prior: float, min_samples: int = 3, floor: float = 0.25) -> bool:
+    """A source that has kept leading trades wrong is muted: >= min_samples closed outcomes and trust mean below floor."""
+    return samples(b, prior) >= min_samples and mean(b) < floor

@@ -13,6 +13,18 @@ sources:
     rate_limit_s: 0.5
     rationale: Broad per-ticker coverage; secondary aggregator, so a second independent source is needed.
     note: Links are Google redirects; URL check falls back to the stored excerpt.
+  - id: google_news_analyst
+    tested_links:
+      - "https://news.google.com/rss/articles/CBMijAFBVV95cUxNbmdmZUphUFBWNDR0QWdmbTRhT3pzYndSbzBRb21wV3hhdC1ieS1pVjBTNjlTRXZuZC1SakdHTEswVlp3TzBKTnpNSlN3QUo5a2ItTzhJaVZBZG9iQlVKMXhlVzNaVHJaYVRNU2dLQ2xSMWVrWUNOMERENkJqZW43a09hclAzUDQzd2NJUtIBkgFBVV95cUxOMzJTR0dISEhSWlFlRnFjRWNVLWJKNWg1MnhVRmswZl9JaEQxVmFSR0RxY0pmSm1sU3dSbnNEaFY0a3hWV2tndUlwV2hxc0VtYlNtQU1vV2hiUTJJV2VjUWZmcVM1ZC11T3BEQjNaZHZXZ1lHY05mZ2xNcW4tSWNKeHhLRllhekRnNWJZb2NvaWlvZw?oc=5"
+      - "https://news.google.com/rss/articles/CBMijwFBVV95cUxQQWtoYVhoOG5JLXVzME5MUk5ESFpORE1XVWs5RzU1SG1ZVXJmX2FpMm5OR0NHTi1OOUdQS3FMS0h4NG1FVjZtMXhENHBkM0huVXRkMG1EQnBYVUJVRERDR0J5c0xPMFpKSTllVUhPQ3FLeU54Q3NPenFiRThtSHNYb2R4a1l5dlNLVkJRTkRJdw?oc=5"
+      - "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNSTV6VEhoY1dDV1BwWEhnRzNGWDZQUUpDTmNwbDUtZkNnSkYxMEktazladjNaSGF5RGpaNmd1TEpKc2p4QjlsTXBybWFnQlZlRl9HZjF1ZFN2TlRZQUVzOERsV0V0Y016NHNHd1QycDZIYTJFZlAzdTM5UVc5NjNOeHRIYVpSajR4LWxGWVg5blJ1XzdfNGNCS1hzUEZFOHdVN1Mzd1Uybl9Mdw?oc=5"
+    type: ticker_feed
+    url: "https://news.google.com/rss/search?q={symbol}+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en"
+    tier: secondary
+    trust_prior: 0.4
+    rate_limit_s: 1.0
+    rationale: Analyst rating changes and price targets are a real, checkable catalyst; kept as its own source so its trust is learned separately from general news.
+    note: Same Google rate limit as google_news; a 429 skips that symbol for the run.
   - id: yahoo_finance
     tested_links:
       - "https://investorshub.advfn.com/market-news/article/41866/apple-begins-shipping-mac-mini-computers-assembled-at-houston-manufacturing-facility?.tsrc=rss"

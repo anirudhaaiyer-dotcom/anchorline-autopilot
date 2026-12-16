@@ -1,11 +1,14 @@
 """Static dashboard: /karthik, /family/<id> (14), /anand, overview. No JavaScript, no secrets, read-only.
 Built only from data/*.jsonl and config/. Production would add authentication."""
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
 from . import logs, report
 from .config import Pilot
+from .news import items as news_items
 from .news import sources as news_sources
+from .news import trust as news_trust
 
 CSS = """
 :root{color-scheme:light;--bg:#f3f5f8;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e6eaf0;--soft:#f6f8fb;
@@ -66,6 +69,11 @@ td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle;f
 .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none;letter-spacing:.02em}
 .a0{background:#6366f1}.a1{background:#0ea5e9}.a2{background:#14b8a6}.a3{background:#f59e0b}.a4{background:#ec4899}.a5{background:#8b5cf6}
 .cap{color:var(--mut);font-size:12.5px;margin:10px 0 0}
+.steps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:6px}
+.step{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft)}.step b{display:block;font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.step small{color:var(--mut);font-size:12.5px}.sub2{margin:18px 0 8px;font-size:14px;font-weight:650}
+.srcbar{display:grid;grid-template-columns:110px 1fr 56px;align-items:center;gap:10px;padding:5px 0;font-size:13.5px}.srcbar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.allin{background:var(--warn-soft);border:1px solid #f3d9a8;border-radius:12px;padding:14px;margin-top:16px}.allin b{font-variant-numeric:tabular-nums}
 .card,.tile,.quote,.list li>span{overflow-wrap:anywhere}.list li>span{min-width:0}
 .deal{display:flex;flex-direction:column;gap:12px;margin-top:0}.deal .top2{display:flex;align-items:center;gap:11px;justify-content:space-between;flex-wrap:wrap}
 .deal p{margin:0}.quote{margin:0;border-left:3px solid var(--brand);background:var(--soft);padding:9px 12px;border-radius:0 10px 10px 0;color:#334155;font-size:13.5px}
@@ -287,7 +295,9 @@ def karthik(d: dict, pilot: Pilot) -> str:
     cash_pct = cash / d["nav"] * 100 if d["nav"] else 100.0
     avg = _costs(logs.read("fills"))
     cost = d["cost_today"]
-    src = "".join(f'<tr><th scope="row">{_esc(s.id)}</th><td>{_esc(s.tier)}</td><td>{_chip("on", "up") if s.enabled else _chip("off", "grey")}</td>'
+    tb = {r["source"]: news_trust.Beta(r["alpha"], r["beta"]) for r in logs.read("trust")}
+    muted = {s.id for s in news_sources.load_sources() if s.id in tb and news_trust.restricted(tb[s.id], s.trust_prior)}
+    src = "".join(f'<tr><th scope="row">{_esc(s.id)}</th><td>{_esc(s.tier)}</td><td>{_chip("muted", "warn") if s.id in muted else _chip("on", "up") if s.enabled else _chip("off", "grey")}</td>'
                   f'<td class="r">{_f(s.trust_prior)}</td><td class="r">{_f(d["trust"].get(s.id), dash="prior")}</td></tr>' for s in news_sources.load_sources())
     health = [f'<li><span><span class="dot {"ok" if h["last"]["status"] in ("ok", "skipped") else "bad"}"></span>{_esc(j)}</span>'
               f'<span class="mut">{_esc(h["last"]["status"])} &middot; {_esc(h["last"]["ts"][5:16].replace("T", " "))} UTC</span></li>' for j, h in d["health"].items()]
@@ -344,7 +354,58 @@ def family(d: dict, fam: dict, fams: list) -> str:
             + f'<div class="card"><div class="ch"><h2>Finished trades</h2></div>{_ul(trades, "No finished trades yet.")}</div>')
 
 
-def anand(d: dict) -> str:
+def _radar(d: dict, pilot: Pilot) -> str:
+    now = datetime.fromisoformat(d["asof"])
+    its = news_items.recent(24, now)
+    by_src = Counter(i.source for i in its)
+    decs = logs.read("decisions")
+    run = decs[-1]["run_id"] if decs else None
+    rows = [r for r in decs if r["run_id"] == run]
+    rej = {(r["symbol"], r.get("run_id")): r for r in logs.read("rejections")}
+    ents = logs.read("entries")
+    judged = logs.read("judged")
+    short = len(rows) if rows else len(judged[-1]["symbols"]) if judged else 0
+    nb, ns, ne = (sum(1 for r in rows if r["decision"] == k) for k in ("BUY", "SKIP", "EXIT"))
+    rank = {"BUY": 0, "EXIT": 1, "SKIP": 2}
+    rows = sorted(rows, key=lambda r: (rank[r["decision"]], -r["confidence"]))[:10]
+
+    def outcome(r):
+        if r["decision"] != "BUY":
+            return _chip("Skipped", "grey") if r["decision"] == "SKIP" else _chip("Exit signal", "warn")
+        if any(e["symbol"] == r["symbol"] and e["date"] == run[:10] for e in ents):
+            return _chip("Bought", "up")
+        j = rej.get((r["symbol"], run))
+        return _chip("Blocked: " + _esc(", ".join(j["codes"])), "down") if j else _chip("Not placed", "grey")
+    bought = sum(1 for r in rows if r["decision"] == "BUY" and any(e["symbol"] == r["symbol"] and e["date"] == run[:10] for e in ents)) if rows else 0
+    blocked = sum(1 for r in rows if r["decision"] == "BUY" and (r["symbol"], run) in rej) if rows else 0
+    steps = ('<div class="steps">'
+             f'<div class="step"><span class="lab">1 &middot; Read</span><b>{len(its):,}</b><small>headlines from {len(by_src)} sources, last 24h</small></div>'
+             f'<div class="step"><span class="lab">2 &middot; Shortlist</span><b>{short}</b><small>stocks with fresh news</small></div>'
+             f'<div class="step"><span class="lab">3 &middot; Judge</span><b>{nb} buy</b><small>{ns} skipped &middot; {ne} exit signals</small></div>'
+             f'<div class="step"><span class="lab">4 &middot; Risk gate</span><b>{bought} bought</b><small>{blocked} blocked by the rules</small></div></div>')
+    top = max(by_src.values(), default=1)
+    bars = "".join(f'<div class="srcbar"><span>{_esc(k)}</span>{_bar(v / top * 100)}<span>{v:,}</span></div>' for k, v in by_src.most_common())
+    if rows:
+        body = "".join(f'<li><span class="sym">{_av(r["symbol"])}<span>{_esc(r["symbol"])}<small>{_esc(r["event_type"])} &middot; priced-in risk {_esc(r["priced_in_risk"])}</small></span></span>'
+                       f'<span style="flex:1;min-width:0;padding:0 8px">{_bar(r["confidence"] * 100)}<small class="mut">{_esc(r["reason"])}</small></span>{outcome(r)}</li>' for r in rows)
+        hot = f'<div class="sub2">The shortlist, hottest first <span class="mut">(run {_esc(run)})</span></div><ul class="list">{body}</ul>'
+    else:
+        last = ents[-1]["date"] if ents else None
+        nb_, nr_ = sum(1 for e in ents if e["date"] == last), len(rej)
+        hot = (f'<p class="empty">Per-stock judgments are recorded from the next run onward. Latest recorded activity: '
+               f'{nb_} bought{f" on {_esc(last)}" if last else ""}, {nr_} blocked by the risk gate.</p>')
+    pick = next((r["symbol"] for r in rows if r["decision"] == "BUY"), None) or (ents[-1]["symbol"] if ents else None)
+    cap, tgt, nav = 10, pilot.sizing.target_position_pct, d["nav"]
+    allin = ""
+    if pick:
+        allin = (f'<div class="allin"><b>Why not put everything on the hottest idea?</b><br>All-in on {_esc(pick)} would be ${nav:,.0f} in one stock. '
+                 f'The rules cap one stock at {cap}% (${nav * cap / 100:,.0f}) and the system targets {tgt:g}% (${nav * tgt / 100:,.0f}). '
+                 f'If {_esc(pick)} then fell 10%, all-in loses ${nav * 0.1:,.0f}; under the cap the loss is at most ${nav * cap / 1000:,.0f}.</div>')
+    return (f'<div class="card"><div class="ch"><h2>Today&rsquo;s radar</h2>{_chip("how the system reads and decides", "grey")}</div>{steps}{hot}'
+            f'<div class="sub2">Headlines read, by source</div>{bars or "<p class=empty>No headlines yet.</p>"}{allin}</div>')
+
+
+def anand(d: dict, pilot: Pilot) -> str:
     navrows = logs.read("nav")
     min_cash = min((r["cash"] for r in navrows), default=None)
     held = max([t["days_held"] for t in d["trades"]] + [p["days_held"] for p in d["positions"]] + [0])
@@ -366,6 +427,7 @@ def anand(d: dict) -> str:
             + f'<div class="card"><span class="lab">Trades</span>{_ring(d["n_closed"], TARGET)}'
               f'<p class="sub" style="text-align:center;margin:0 0 6px">{d["n_closed"]} of {TARGET} completed &middot; {d["n_open"]} open</p>'
               f'<div class="kv"><span>Win rate</span><b>{_f(d["win_rate"], "{}%")}</b></div><div class="kv"><span>Largest position</span><b>{big:.2f}% NAV</b></div></div></div>'
+            + _radar(d, pilot)
             + f'<div class="card"><div class="ch"><h2>Rule compliance</h2>{_chip("All rules met" if ok_all else "Check rules", "up" if ok_all else "down")}</div>{rule}</div>'
             + f'<div class="card"><div class="ch"><h2>Today</h2></div><p style="margin:0">{_esc(status)}</p></div>')
 
@@ -388,7 +450,7 @@ def _index(d, fams) -> str:
 def build(pilot: Pilot, out: str | Path = "site", now: datetime | None = None) -> Path:
     d, fams, out = report.gather(pilot, now), report.load_families(), Path(out)
     pages = {"index.html": ("Overview", "", "home", _index(d, fams)),
-             "karthik/index.html": ("Karthik", "../", "karthik", karthik(d, pilot)), "anand/index.html": ("Anand", "../", "anand", anand(d))}
+             "karthik/index.html": ("Karthik", "../", "karthik", karthik(d, pilot)), "anand/index.html": ("Anand", "../", "anand", anand(d, pilot))}
     for f in fams:
         pages[f"family/{f['id']}/index.html"] = (f["name"], "../../", "family", family(d, f, fams))
     for rel, (title, root, active, body) in pages.items():

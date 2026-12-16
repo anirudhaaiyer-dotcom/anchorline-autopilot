@@ -159,3 +159,32 @@ def test_plain_text_report_is_not_html_escaped(world):
     logs.log("rejections", run_id="r", symbol="A&B", side="buy", codes=["x"])
     t = report.run_report(PILOT, CFG, "", now=DAY)["text"]
     assert "&#" not in t and "&amp;" not in t and "A&B" in t
+
+
+def test_anand_radar_with_no_judgments_yet(tmp_path):
+    a = (site.build(PILOT, tmp_path / "s0", DAY) / "anand/index.html").read_text()
+    assert "radar" in a and "Per-stock judgments are recorded from the next run" in a and "0 bought" in a
+
+
+def test_anand_radar_ranks_and_escapes_judgments(world, tmp_path):
+    golden(world)
+    logs.log("decisions", run_id="2026-12-16-open", symbol="EVIL", decision="BUY", event_type="earnings", confidence=0.9,
+             priced_in_risk="low", reason="<script>alert(1)</script> big beat", sources=["google_news"])
+    logs.log("decisions", run_id="2026-12-16-open", symbol="SKP", decision="SKIP", event_type="other", confidence=0.2,
+             priced_in_risk="high", reason="old news", sources=["yahoo_finance"])
+    logs.log("rejections", run_id="2026-12-16-open", symbol="EVIL", side="buy", codes=["wide_spread"])
+    a = (site.build(PILOT, tmp_path / "s2", DAY) / "anand/index.html").read_text()
+    assert "The shortlist, hottest first" in a and "Blocked: wide_spread" in a and "Skipped" in a
+    assert "<script>alert" not in a and "&lt;script&gt;" in a and "Why not put everything on the hottest idea?" in a
+    assert a.index("EVIL") < a.index("SKP")                      # BUY ranks above SKIP
+
+
+def test_karthik_marks_a_muted_source(world, tmp_path):
+    from autopilot.news import trust
+    golden(world)
+    b = trust.from_prior(0.4)
+    for _ in range(4):
+        b = trust.update(b, -0.05)
+    logs.log("trust", source="google_news", alpha=b.alpha, beta=b.beta)
+    k = (site.build(PILOT, tmp_path / "s", DAY) / "karthik/index.html").read_text()
+    assert "muted" in k

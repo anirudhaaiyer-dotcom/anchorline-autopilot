@@ -102,7 +102,11 @@ def judge_news(env: Env, ctx: gate.Ctx, held: set[str], st) -> tuple | None:
     items.save_new(news_sources.collect(env.sources, env.universe, env.http))
     judged = {i for r in logs.read("judged") for i in r["ids"]}
     maxh = timedelta(hours=env.pilot.risk.news_max_age_hours)
-    fresh = [i for i in items.recent(48, ctx.now) if i.symbols and i.id not in judged and i.symbols[0] in env.universe
+    prior = {x.id: x.trust_prior for x in env.sources}
+    muted = {k for k, v in st.items() if trust.restricted(v, prior.get(k, 0.5))}
+    if muted:
+        logs.log("source_status", run_id=ctx.run_id, restricted=sorted(muted))
+    fresh = [i for i in items.recent(48, ctx.now) if i.symbols and i.id not in judged and i.symbols[0] in env.universe and i.source not in muted
              and ((i.published_at and ctx.now - i.published_at <= maxh) or i.source == "sec_edgar")]
     w = lambda i: trust.weight(st.get(i.source, trust.from_prior(0.5)))  # noqa: E731
     bysym: dict[str, list] = {}
@@ -124,6 +128,10 @@ def judge_news(env: Env, ctx: gate.Ctx, held: set[str], st) -> tuple | None:
                       env.pilot.llm, env.key, env.generate)
     logs.log("judged", ids=[i.id for sec in secs for i in sec.items], symbols=ranked,
              injection=out.injection_suspected_ids)
+    srcs = {sec.symbol: sorted({i.source for i in sec.items}) for sec in secs}
+    for x in out.decisions:
+        logs.log("decisions", run_id=ctx.run_id, symbol=x.symbol, decision=x.decision, event_type=x.event_type,
+                 confidence=x.confidence, priced_in_risk=x.priced_in_risk, reason=x.reason, sources=srcs.get(x.symbol, []))
     return out, secs
 
 

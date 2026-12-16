@@ -221,3 +221,37 @@ def test_order_job_logs_nav_snapshot_with_open_position(world):
     go(env, "open")
     last = logs.read("nav")[-1]
     assert [p["symbol"] for p in last["positions"]] == ["XYZ"] and last["nav"] > 0
+
+
+def test_every_judge_decision_is_logged_for_the_radar(world):
+    env, b = world
+    env.generate = fake_llm("SKIP")
+    go(env, "open")
+    rows = logs.read("decisions")
+    assert rows and rows[0]["symbol"] == "XYZ" and rows[0]["decision"] == "SKIP" and rows[0]["sources"] == ["google_news"]
+
+
+def test_a_source_that_keeps_misleading_is_muted_not_judged(world):
+    from autopilot.news import trust
+    env, b = world
+    bad = trust.from_prior(0.4)
+    for _ in range(4):
+        bad = trust.update(bad, -0.05)
+    logs.log("trust", source="google_news", alpha=bad.alpha, beta=bad.beta)
+    s = go(env, "open")
+    assert b.sent == [] and logs.read("decisions") == []
+    assert logs.read("source_status")[-1]["restricted"] == ["google_news"] and s["status"] == "ok"
+
+
+def test_restricted_needs_enough_outcomes_and_low_trust():
+    from autopilot.news import trust
+    b = trust.from_prior(0.4)
+    assert not trust.restricted(b, 0.4)
+    for _ in range(2):
+        b = trust.update(b, -0.05)
+    assert not trust.restricted(b, 0.4)          # only 2 outcomes
+    b = trust.update(b, -0.05)
+    assert trust.restricted(b, 0.4)               # 3 losses: mean 1.6/7 = 0.23
+    for _ in range(4):
+        b = trust.update(b, 0.05)
+    assert not trust.restricted(b, 0.4)           # recovers once it leads to wins again
