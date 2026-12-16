@@ -6,3 +6,4 @@
 {"ts": "2026-12-16T05:07:42.459762+00:00", "run_id": "2026-12-16-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'skipped', 'note': 'ALLOWED_SENDER not set'}"}
 {"ts": "2026-12-16T05:39:55.498970+00:00", "run_id": "2026-12-16-mark", "job": "mark", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": ""}
 {"ts": "2026-12-16T06:07:39.650442+00:00", "run_id": "2026-12-16-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'skipped', 'note': 'ALLOWED_SENDER not set'}"}
+{"ts": "2026-12-16T07:11:24.196288+00:00", "run_id": "2026-12-16-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'ignored': 20}"}
