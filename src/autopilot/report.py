@@ -88,7 +88,7 @@ def gather(pilot: Pilot, now: datetime | None = None) -> dict:
         "inbox_counts": {s: sum(1 for r in inbox if r.get("status") == s) for s in ("applied", "ignored", "no_change")},
         "ignored": [r for r in inbox if r.get("status") == "ignored"][-5:],
         "trust": trust_latest, "health": health, "cost_today": cost[-1] if cost else None,
-        "cost_total": round(sum(c["usd"] for c in cost), 4), "errors": [e for r in runs[-6:] for e in r.get("errors", [])] + (logs.read("linkcheck") or [{"failures": []}])[-1]["failures"],
+        "cost_total": round(sum(c["usd"] for c in cost), 4), "errors": list(dict.fromkeys([e for r in {r.get("job"): r for r in runs}.values() for e in r.get("errors", [])] + (logs.read("linkcheck") or [{"failures": []}])[-1]["failures"])),
         "halted": runtime.halted(), "last_run": runs[-1] if runs else None,
         "notes": [r["note"] for r in runs[-3:] if r.get("note")],
         "reconcile": logs.read("reconcile_mismatch")[-1:] ,
@@ -113,9 +113,23 @@ def _leaves(o, out):
         out.update(float(x.replace(",", "")) for x in NUM.findall(o) if x.replace(",", "").replace(".", "", 1).lstrip("-").isdigit())
 
 
+UNIT = re.compile(r"(\d[\d,]*)[- ](session|trade)s?\b")
+
+
+def _units_ok(text: str, data: dict) -> bool:
+    """A figure next to 'session(s)' or 'trade(s)' must be the data's figure for that thing, not just any figure."""
+    for n, unit in UNIT.findall(text):
+        keys = ("sessions_left",) if unit == "session" else ("n_closed", "n_open", "need", "target")
+        if float(n.replace(",", "")) not in {data[k] for k in keys if data.get(k) is not None}:
+            return False
+    return True
+
+
 def number_guard(text: str, data: dict) -> bool:
     """True only if every figure in text appears in the day's data (any rounding to 0-2 places,
     sign ignored). A single miss means the caller uses the template."""
+    if not _units_ok(text, data):
+        return False
     allowed: set[float] = set()
     _leaves(data, allowed)
     allowed |= {round(a, d) for a in list(allowed) for d in (0, 1, 2)}

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from autopilot import check, config, logs, review
+from autopilot import check, config, logs, report, review
 
 ROOT = Path(__file__).resolve().parent.parent
 NOW = datetime(2026, 12, 16, 12, 0, tzinfo=timezone.utc)
@@ -48,3 +48,20 @@ def test_report_links_to_dashboard_only_when_url_is_set(monkeypatch):
     monkeypatch.setenv("DASHBOARD_URL", "https://example.test/pilot/")
     _, text, html = report.render(report.gather(pilot), "ok")
     assert "Full dashboard: https://example.test/pilot/karthik/" in text and 'href="https://example.test/pilot/karthik/"' in html
+
+
+def test_number_guard_rejects_a_right_number_with_the_wrong_unit():
+    d = {"sessions_left": 4, "need": 17, "n_closed": 0, "n_open": 3, "target": 20}
+    assert report.number_guard("4 sessions left, 17 more trades, 0 of 20 trades completed.", d)
+    assert not report.number_guard("4 sessions remaining toward the 20-session target.", d)
+    assert not report.number_guard("Need 4 trades.", d)
+
+
+def test_errors_show_only_each_jobs_latest_run_and_never_repeat():
+    logs.log("runs", job="linkcheck", run_id="a", status="degraded", errors=["dashboard URL not 200"])
+    logs.log("runs", job="linkcheck", run_id="b", status="degraded", errors=["dashboard URL not 200"])
+    logs.log("linkcheck", failures=["dashboard URL not 200"])
+    assert report.gather(config.load_pilot(ROOT / "config/pilot.yaml"))["errors"] == ["dashboard URL not 200"]
+    logs.log("runs", job="linkcheck", run_id="c", status="ok", errors=[])
+    logs.log("linkcheck", failures=[])
+    assert report.gather(config.load_pilot(ROOT / "config/pilot.yaml"))["errors"] == []
