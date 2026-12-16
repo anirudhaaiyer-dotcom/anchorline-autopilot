@@ -47,7 +47,11 @@ def test_report_links_to_dashboard_only_when_url_is_set(monkeypatch):
     assert "Full dashboard" not in text and "Open the full dashboard" not in html
     monkeypatch.setenv("DASHBOARD_URL", "https://example.test/pilot/")
     _, text, html = report.render(report.gather(pilot), "ok")
-    assert "Full dashboard: https://example.test/pilot/karthik/" in text and 'href="https://example.test/pilot/karthik/"' in html
+    assert "Full view (positions, reasons, sources): https://example.test/pilot/karthik/" in text and 'href="https://example.test/pilot/karthik/"' in html
+    monkeypatch.setenv("REPORT_DASHBOARD_URL", "https://vercel.test/")
+    _, text, html = report.render(report.gather(pilot), "ok")
+    assert text.index("https://vercel.test/karthik/") < text.index("Live mirror, refreshed after every run: https://example.test/pilot/karthik/")
+    assert 'href="https://vercel.test/karthik/"' in html and "live mirror" in html
 
 
 def test_number_guard_rejects_a_right_number_with_the_wrong_unit():

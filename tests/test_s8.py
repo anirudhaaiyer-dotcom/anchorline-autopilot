@@ -108,7 +108,7 @@ def test_linkcheck_failures_land_at_top_of_report(world):
     s = go(env, "linkcheck")
     assert s["status"] == "degraded" and "news link not 200" in s["errors"][0]
     out = report.run_report(env.pilot, env.pilot.llm, "", now=NOW[0])
-    assert out["text"].startswith("ERRORS:") and "degraded" in out["subject"]
+    assert out["text"].startswith("ATTENTION:") and "degraded" in out["subject"]
 
 
 # --- new jobs through the runner ---

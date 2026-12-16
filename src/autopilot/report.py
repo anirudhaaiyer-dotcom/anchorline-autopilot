@@ -93,6 +93,7 @@ def gather(pilot: Pilot, now: datetime | None = None) -> dict:
         "notes": [r["note"] for r in runs[-3:] if r.get("note")],
         "reconcile": logs.read("reconcile_mismatch")[-1:] ,
         "dashboard_url": os.environ.get("DASHBOARD_URL", ""),
+        "vercel_url": os.environ.get("REPORT_DASHBOARD_URL", ""),
     }
 
 
@@ -182,44 +183,91 @@ def summary(d: dict, cfg, key: str, generate=None) -> str:
 
 
 # ---- rendering ----------------------------------------------------------------------------
-TEXT = TEXT_ENV.from_string("""{% if d.halted %}[HALTED] All orders stopped. Only the owner clears data/HALT.
-{% endif %}{% if d.errors or d.reconcile %}ERRORS: {{ d.errors | join('; ') }}{% if d.reconcile %} reconcile mismatch{% endif %}
-{% endif %}{{ summary }}
-Sessions left {{ d.sessions_left }} (entry sessions {{ d.entry_sessions_left }}). Need {{ d.need }} more trades{% if d.required_per_session is not none %}: {{ d.required_per_session }} per entry session{% endif %}. Pace never lowers the evidence bar.
+TEXT = TEXT_ENV.from_string("""{% if d.halted %}[HALTED] All orders are stopped until the owner clears data/HALT.
 
-PREVIOUS SESSION
-{% for a in d.actions %}{{ a.side|upper }} {{ a.symbol }} {{ '%.4f'|format(a.qty) }} @ {{ '%.2f'|format(a.price) }} | {{ a.reason }} | {{ a.url }}
-{% else %}No trades.
+{% endif %}{% if d.errors or d.reconcile %}ATTENTION: {{ d.errors | join('; ') }}{% if d.reconcile %} (broker reconciliation mismatch){% endif %}
+
+
+{% endif %}Dear Mr Anand and Karthik,
+
+Please find the desk's pre-open note for {{ d.today }}.
+
+{{ summary }}
+
+TRADES AT THE LAST SESSION
+{% for a in d.actions %}{{ loop.index }}. {{ 'Bought' if a.side == 'buy' else 'Sold' }} {{ a.symbol }}: {{ '%.2f'|format(a.qty) }} shares at ${{ '%.2f'|format(a.price) }}.
+   Reason: {{ a.reason }}
+   Source: {{ a.url }}
+{% else %}No new positions were opened at the last session.
 {% endfor %}
-OPEN POSITIONS
-{% for p in d.positions %}{{ p.symbol }} {{ p.pct_nav }}% NAV, day {{ p.days_held }}, forced exit {{ p.forced_exit }}
-{% else %}None.
+
+CURRENT BOOK
+{% for p in d.positions %}- {{ p.symbol }}: {{ p.pct_nav }}% of NAV, day {{ p.days_held }}, to be closed by {{ p.forced_exit }} at the latest.
+{% else %}- No open positions.
 {% endfor %}
-{% if d.trades %}COMPLETED
-{% for t in d.trades %}{{ t.symbol }} {{ '%+.2f'|format(t.pnl_pct) }}% over {{ t.days_held }}d
+{% if d.trades %}
+COMPLETED TRADES
+{% for t in d.trades %}- {{ t.symbol }}: {{ '%+.2f'|format(t.pnl_pct) }}% over {{ t.days_held }} day(s).
 {% endfor %}{% endif %}
-TODAY: {{ plan }}
-CONDITIONS: {{ cond }}
-{% if d.rejections %}REJECTIONS: {% for r in d.rejections[-5:] %}{{ r.symbol }} {{ r.codes|join(',') }}; {% endfor %}
-{% endif %}{% if d.ignored %}UNVERIFIED EMAIL IGNORED: {% for r in d.ignored %}from {{ r.sender }} ({{ r.subject }}); {% endfor %}
-{% endif %}COST: yesterday ${{ '%.4f'|format(d.cost_today.usd if d.cost_today else 0) }} LLM, infrastructure $0 (free tiers), cumulative ${{ '%.4f'|format(d.cost_total) }}
-{% if d.dashboard_url %}Full dashboard: {{ d.dashboard_url }}karthik/
-{% endif %}Learning exercise, not investment advice.
+
+PROGRESS AGAINST THE PILOT TARGET
+{{ d.n_closed }} of {{ target }} trades are complete; {{ d.need }} remain with {{ d.entry_sessions_left }} entry session(s) left{% if d.required_per_session is not none %}, which would take {{ d.required_per_session }} per session{% endif %}. We will not lower the evidence bar to close that gap: a trade without a good reason is worse than no trade.
+
+PLAN FOR TODAY
+{{ plan }}
+
+STANDING CONDITIONS
+{{ cond }}
+
+{% if d.rejections %}
+CANDIDATES WE DECLINED
+{% for r in d.rejections[-5:] %}- {{ r.symbol }} ({{ r.codes|join(', ') }})
+{% endfor %}
+
+{% endif %}{% if d.ignored %}
+EMAILS NOT ACTED ON (sender not verified)
+{% for r in d.ignored %}- from {{ r.sender }}: {{ r.subject }}
+{% endfor %}
+
+{% endif %}
+RUNNING COST
+Model usage yesterday: ${{ '%.4f'|format(d.cost_today.usd if d.cost_today else 0) }}. Infrastructure: $0 (free tiers). Cumulative: ${{ '%.4f'|format(d.cost_total) }}.
+
+{% if d.vercel_url or d.dashboard_url %}DASHBOARD
+{% if d.vercel_url %}Full view (positions, reasons, sources): {{ d.vercel_url }}karthik/
+{% endif %}{% if d.dashboard_url %}{{ 'Live mirror, refreshed after every run' if d.vercel_url else 'Full view (positions, reasons, sources)' }}: {{ d.dashboard_url }}karthik/
+{% endif %}
+{% endif %}
+
+Yours sincerely,
+Anchorline Autopilot
+Research and Execution Desk, Anchorline Capital
+
+This pilot is a learning exercise and this note is not investment advice.
 """)
 HTML = ENV.from_string("""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<body style="font:15px/1.45 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:12px;color:#111">
-{% if d.halted %}<p style="background:#b00;color:#fff;padding:8px"><b>[HALTED]</b> All orders stopped.</p>{% endif %}
-{% if d.errors or d.reconcile %}<p style="background:#fde;padding:8px"><b>Errors:</b> {{ d.errors | join('; ') }}{% if d.reconcile %} reconcile mismatch{% endif %}</p>{% endif %}
-<h1 style="font-size:18px;margin:0 0 6px">Anchorline pilot, pre-open</h1><p>{{ summary }}</p>
-<p>Sessions left {{ d.sessions_left }}. Need {{ d.need }} more trades{% if d.required_per_session is not none %} ({{ d.required_per_session }} per entry session){% endif %}.</p>
-<h2 style="font-size:15px">Previous session</h2>
-{% for a in d.actions %}<p><b>{{ a.side|upper }} {{ a.symbol }}</b> {{ '%.2f'|format(a.price) }}<br>{{ a.reason }}<br><a href="{{ a.url }}" target="_blank" rel="noopener noreferrer">source</a></p>{% else %}<p>No trades.</p>{% endfor %}
-<h2 style="font-size:15px">Open positions</h2>
-{% for p in d.positions %}<p>{{ p.symbol }} {{ p.pct_nav }}% NAV, day {{ p.days_held }}, forced exit {{ p.forced_exit }}</p>{% else %}<p>None.</p>{% endfor %}
-<p><b>Today:</b> {{ plan }}</p><p><b>Conditions:</b> {{ cond }}</p>
-{% if d.ignored %}<p><b>Unverified email ignored:</b> {% for r in d.ignored %}from {{ r.sender }} ({{ r.subject }}); {% endfor %}</p>{% endif %}
-{% if d.dashboard_url %}<p><a href="{{ d.dashboard_url }}karthik/">Open the full dashboard</a></p>{% endif %}
-<p style="color:#555;font-size:13px">Cost: LLM ${{ '%.4f'|format(d.cost_today.usd if d.cost_today else 0) }}, infrastructure $0, cumulative ${{ '%.4f'|format(d.cost_total) }}. Learning exercise, not investment advice.</p></body></html>""")
+<body style="font:15px/1.55 Georgia,'Times New Roman',serif;max-width:640px;margin:0 auto;padding:14px;color:#111">
+{% if d.halted %}<p style="background:#b00;color:#fff;padding:8px"><b>[HALTED]</b> All orders are stopped until the owner clears data/HALT.</p>{% endif %}
+{% if d.errors or d.reconcile %}<p style="background:#fde;padding:8px"><b>Attention:</b> {{ d.errors | join('; ') }}{% if d.reconcile %} (broker reconciliation mismatch){% endif %}</p>{% endif %}
+<p>Dear Mr Anand and Karthik,</p>
+<p>Please find the desk's pre-open note for {{ d.today }}.</p>
+<p>{{ summary }}</p>
+<h2 style="font-size:15px;margin:18px 0 4px">Trades at the last session</h2>
+{% for a in d.actions %}<p style="margin:6px 0"><b>{{ 'Bought' if a.side == 'buy' else 'Sold' }} {{ a.symbol }}</b>: {{ '%.2f'|format(a.qty) }} shares at ${{ '%.2f'|format(a.price) }}.<br>Reason: {{ a.reason }}<br><a href="{{ a.url }}" target="_blank" rel="noopener noreferrer">Read the source</a></p>{% else %}<p>No new positions were opened at the last session.</p>{% endfor %}
+<h2 style="font-size:15px;margin:18px 0 4px">Current book</h2>
+{% for p in d.positions %}<p style="margin:4px 0">{{ p.symbol }}: {{ p.pct_nav }}% of NAV, day {{ p.days_held }}, to be closed by {{ p.forced_exit }} at the latest.</p>{% else %}<p>No open positions.</p>{% endfor %}
+{% if d.trades %}<h2 style="font-size:15px;margin:18px 0 4px">Completed trades</h2>{% for t in d.trades %}<p style="margin:4px 0">{{ t.symbol }}: {{ '%+.2f'|format(t.pnl_pct) }}% over {{ t.days_held }} day(s).</p>{% endfor %}{% endif %}
+<h2 style="font-size:15px;margin:18px 0 4px">Progress against the pilot target</h2>
+<p>{{ d.n_closed }} of {{ target }} trades are complete; {{ d.need }} remain with {{ d.entry_sessions_left }} entry session(s) left{% if d.required_per_session is not none %}, which would take {{ d.required_per_session }} per session{% endif %}. We will not lower the evidence bar to close that gap: a trade without a good reason is worse than no trade.</p>
+<h2 style="font-size:15px;margin:18px 0 4px">Plan for today</h2><p>{{ plan }}</p>
+<h2 style="font-size:15px;margin:18px 0 4px">Standing conditions</h2><p>{{ cond }}</p>
+{% if d.rejections %}<h2 style="font-size:15px;margin:18px 0 4px">Candidates we declined</h2>{% for r in d.rejections[-5:] %}<p style="margin:4px 0">{{ r.symbol }} ({{ r.codes|join(', ') }})</p>{% endfor %}{% endif %}
+{% if d.ignored %}<h2 style="font-size:15px;margin:18px 0 4px">Emails not acted on (sender not verified)</h2>{% for r in d.ignored %}<p style="margin:4px 0">from {{ r.sender }}: {{ r.subject }}</p>{% endfor %}{% endif %}
+<h2 style="font-size:15px;margin:18px 0 4px">Running cost</h2>
+<p>Model usage yesterday: ${{ '%.4f'|format(d.cost_today.usd if d.cost_today else 0) }}. Infrastructure: $0 (free tiers). Cumulative: ${{ '%.4f'|format(d.cost_total) }}.</p>
+{% if d.vercel_url %}<p><a href="{{ d.vercel_url }}karthik/"><b>Open the full dashboard</b></a>{% if d.dashboard_url %} &middot; <a href="{{ d.dashboard_url }}karthik/">live mirror, refreshed after every run</a>{% endif %}</p>{% elif d.dashboard_url %}<p><a href="{{ d.dashboard_url }}karthik/"><b>Open the full dashboard</b></a></p>{% endif %}
+<p>Yours sincerely,<br>Anchorline Autopilot<br>Research and Execution Desk, Anchorline Capital</p>
+<p style="color:#555;font-size:13px">This pilot is a learning exercise and this note is not investment advice.</p></body></html>""")
 
 
 def conditions_line(d: dict) -> str:
@@ -245,7 +293,7 @@ def plan_line(d: dict) -> str:
 
 def render(d: dict, summ: str) -> tuple[str, str, str]:
     subject = f"[Anchorline Pilot] {d['today']} pre-open report" + (" (degraded)" if d["errors"] else "")
-    kw = dict(d=d, summary=summ, plan=plan_line(d), cond=conditions_line(d))
+    kw = dict(d=d, summary=summ, plan=plan_line(d), cond=conditions_line(d), target=TARGET_TRADES)
     return subject, TEXT.render(**kw), HTML.render(**kw)
 
 

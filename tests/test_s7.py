@@ -63,7 +63,7 @@ def test_quiet_day_report_says_why_and_dedupes(world):
     out = report.run_report(PILOT, CFG, "", send=lambda s, t, h: sent.append((s, t, h)), now=DAY)
     subj, text, html = sent[0]
     assert out["status"] == "sent" and subj == "[Anchorline Pilot] 2026-12-18 pre-open report"
-    assert "No trades." in text and "No new entries on Fri 18 Dec" in text and "not investment advice" in text
+    assert "No new positions were opened" in text and "No new entries on Fri 18 Dec" in text and "not investment advice" in text
     assert "<!doctype html>" in html
     assert report.run_report(PILOT, CFG, "", send=lambda *a: sent.append(a), now=DAY)["status"] == "already_sent"
     assert len(sent) == 1
@@ -74,7 +74,7 @@ def test_degraded_report_puts_errors_first(world):
     env.generate = lambda *a: (_ for _ in ()).throw(llm.Unreachable("down"))
     go(env, "open")
     out = report.run_report(PILOT, CFG, "", now=DAY)
-    assert "(degraded)" in out["subject"] and out["text"].startswith("ERRORS:")
+    assert "(degraded)" in out["subject"] and out["text"].startswith("ATTENTION:")
 
 
 def test_report_after_a_trade_has_reason_link_and_trade(world):

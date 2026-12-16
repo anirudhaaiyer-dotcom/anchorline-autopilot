@@ -35,6 +35,7 @@ jobs:
       ALLOWED_SENDER: ${{ secrets.ALLOWED_SENDER }}
       SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
       DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
+      REPORT_DASHBOARD_URL: ${{ vars.REPORT_DASHBOARD_URL }}
       GITHUB_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
