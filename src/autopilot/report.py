@@ -233,9 +233,7 @@ RUNNING COST
 Model usage yesterday: ${{ '%.4f'|format(d.cost_today.usd if d.cost_today else 0) }}. Infrastructure: $0 (free tiers). Cumulative: ${{ '%.4f'|format(d.cost_total) }}.
 
 {% if d.vercel_url or d.dashboard_url %}DASHBOARD
-{% if d.vercel_url %}Full view (positions, reasons, sources): {{ d.vercel_url }}karthik/
-{% endif %}{% if d.dashboard_url %}{{ 'Live mirror, refreshed after every run' if d.vercel_url else 'Full view (positions, reasons, sources)' }}: {{ d.dashboard_url }}karthik/
-{% endif %}
+Full view (positions, reasons, sources): {{ d.vercel_url or d.dashboard_url }}karthik/
 {% endif %}
 
 Yours sincerely,
@@ -264,7 +262,7 @@ HTML = ENV.from_string("""<!doctype html><html lang="en"><meta charset="utf-8"><
 {% if d.inbox_counts.ignored %}<h2 style="font-size:15px;margin:18px 0 4px">Emails not acted on</h2><p>{{ d.inbox_counts.ignored }} email(s) from unverified senders were left untouched.</p>{% endif %}
 <h2 style="font-size:15px;margin:18px 0 4px">Running cost</h2>
 <p>Model usage yesterday: ${{ '%.4f'|format(d.cost_today.usd if d.cost_today else 0) }}. Infrastructure: $0 (free tiers). Cumulative: ${{ '%.4f'|format(d.cost_total) }}.</p>
-{% if d.vercel_url %}<p><a href="{{ d.vercel_url }}karthik/"><b>Open the full dashboard</b></a>{% if d.dashboard_url %} &middot; <a href="{{ d.dashboard_url }}karthik/">live mirror, refreshed after every run</a>{% endif %}</p>{% elif d.dashboard_url %}<p><a href="{{ d.dashboard_url }}karthik/"><b>Open the full dashboard</b></a></p>{% endif %}
+{% if d.vercel_url or d.dashboard_url %}<p><a href="{{ d.vercel_url or d.dashboard_url }}karthik/"><b>Open the full dashboard</b></a></p>{% endif %}
 <p>Yours sincerely,<br>Anchorline Autopilot<br>Research and Execution Desk, Anchorline Capital</p>
 <p style="color:#555;font-size:13px">This pilot is a learning exercise and this note is not investment advice.</p></body></html>""")
 

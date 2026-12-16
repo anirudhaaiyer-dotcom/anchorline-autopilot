@@ -79,6 +79,14 @@ jobs:
         if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
         with:
           path: site
+      - name: Publish to Vercel (Hobby plan, free)
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@69.2.0 deploy site --prod --yes
   deploy:
     needs: run
     if: ${{ !cancelled() }}
