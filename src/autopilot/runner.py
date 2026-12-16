@@ -1,6 +1,7 @@
 """Job runner: ties news, judge, gate, orders and exits together. Any failure fails closed:
 no new buys, required exits still go, everything logged."""
 import time
+from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Callable
@@ -10,7 +11,7 @@ from alpaca.trading.requests import GetOrdersRequest
 
 from . import judge, llm, logs, orders, reconcile, runtime, scoring, trades
 from .config import Pilot
-from .news import events, items, trust, urlcheck
+from .news import events, items, publishers, trust, urlcheck
 from .news import sources as news_sources
 from .news.symbols import Co
 from .risk import exits, gate
@@ -31,6 +32,7 @@ class Env:
     generate: Callable = llm.generate
     key: str = ""
     limits: object = None
+    publishers: dict | None = None         # allowlist from config/publishers.yaml; None = no filter (tests)
     mail_send: Callable | None = None      # (subject, text, html=None); None = log only
     mail_source: Callable | None = None    # IMAP fetch stand-in for tests
     now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
@@ -108,6 +110,13 @@ def judge_news(env: Env, ctx: gate.Ctx, held: set[str], st) -> tuple | None:
         logs.log("source_status", run_id=ctx.run_id, restricted=sorted(muted))
     fresh = [i for i in items.recent(48, ctx.now) if i.symbols and i.id not in judged and i.symbols[0] in env.universe and i.source not in muted
              and ((i.published_at and ctx.now - i.published_at <= maxh) or i.source == "sec_edgar")]
+    if env.publishers is not None:
+        trusted = {x.id for x in env.sources if getattr(x, "tier", "") in publishers.TRUSTED_TIERS}
+        kept = [i for i in fresh if publishers.allowed(i, env.publishers, trusted)]
+        drop = Counter(publishers.publisher(i) or "?" for i in fresh if i not in kept)
+        logs.log("publisher_filter", run_id=ctx.run_id, kept=len(kept), dropped=len(fresh) - len(kept),
+                 top_dropped=dict(drop.most_common(8)))
+        fresh = kept
     w = lambda i: trust.weight(st.get(i.source, trust.from_prior(0.5)))  # noqa: E731
     bysym: dict[str, list] = {}
     for i in sorted(fresh, key=lambda i: i.published_at or i.fetched_at, reverse=True):

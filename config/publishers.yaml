@@ -1,0 +1,30 @@
+# Publisher allowlist: a headline from an aggregator (Google News, Yahoo) reaches the judge only if its
+# real publisher is listed here. Company, SEC and Fed feeds (tier primary/macro) are always allowed.
+# Google items carry the publisher as a " - Name" title suffix; Yahoo items carry it in the link domain.
+names:
+  - Reuters
+  - Bloomberg
+  - Associated Press
+  - AP News
+  - The Wall Street Journal
+  - WSJ
+  - Financial Times
+  - Barron's
+  - CNBC
+  - MarketWatch
+  - Yahoo Finance
+  - Fortune
+  - Forbes
+domains:
+  - reuters.com
+  - bloomberg.com
+  - apnews.com
+  - wsj.com
+  - ft.com
+  - barrons.com
+  - cnbc.com
+  - marketwatch.com
+  - finance.yahoo.com
+  - fortune.com
+  - forbes.com
+  - sec.gov

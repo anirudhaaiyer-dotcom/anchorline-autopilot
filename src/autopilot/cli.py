@@ -80,7 +80,7 @@ def run(job: str, live: bool) -> int:
         print("LIVE (paper account): orders will be sent")
     from .clients import SafeHttp, trading_client
     from .data import LiveData
-    from .news import sources, symbols
+    from .news import publishers, sources, symbols
     from .runner import Env, run_job
 
     real = trading_client()   # exits unless the pinned paper account
@@ -88,7 +88,7 @@ def run(job: str, live: bool) -> int:
     env = Env(pilot=config.load_pilot(), universe=symbols.load_universe(), sources=sources.load_sources(),
               client=client, data=LiveData(real, os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"]),
               http=SafeHttp(headers={"User-Agent": "Mozilla/5.0 (compatible; AnchorlinePilot/0.1)"}),
-              key=os.environ.get("GEMINI_API_KEY", ""), limits=config.load_limits())
+              key=os.environ.get("GEMINI_API_KEY", ""), limits=config.load_limits(), publishers=publishers.load())
     if live:
         from . import mailer
         env.mail_send = lambda subj, text, html=None: mailer.send(subj, text, html)

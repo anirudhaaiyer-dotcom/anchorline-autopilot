@@ -255,3 +255,33 @@ def test_restricted_needs_enough_outcomes_and_low_trust():
     for _ in range(4):
         b = trust.update(b, 0.05)
     assert not trust.restricted(b, 0.4)           # recovers once it leads to wins again
+
+
+def _item(source, url, title):
+    return items.make_item(source, url, title, "text", WED, 200, ["XYZ"], now=WED)
+
+
+def test_allowlist_decides_by_real_publisher():
+    from autopilot.news import publishers as P
+    pub = P.load(Path(__file__).resolve().parents[1] / "config/publishers.yaml")
+    ok = lambda i: P.allowed(i, pub, {"apple_ir"})  # noqa: E731
+    g = lambda t: _item("google_news", "https://news.google.com/rss/articles/abc", t)  # noqa: E731
+    assert ok(g("Oracle beats estimates - Reuters")) and ok(g("Oracle beats - The Wall Street Journal"))
+    assert ok(g("Oracle beats - Barron's")) and ok(g("x - Yahoo Finance"))
+    assert not ok(g("Oracle beats - GuruFocus")) and not ok(g("Oracle beats - TIKR.com")) and not ok(g("no suffix at all"))
+    assert not ok(g("Reuters said so - Seeking Alpha"))                       # only the publisher suffix counts
+    y = lambda u: _item("yahoo_finance", u, "t")  # noqa: E731
+    assert ok(y("https://finance.yahoo.com/news/a")) and ok(y("https://uk.finance.yahoo.com/news/a"))
+    assert ok(y("https://www.cnbc.com/2026/12/16/a.html")) and not ok(y("https://www.tikr.com/blog/a"))
+    assert not ok(y("https://evilfinance.yahoo.com.attacker.test/a")) and not ok(y("https://notreuters.com/a"))
+    assert ok(_item("apple_ir", "https://www.apple.com/newsroom/x", "Apple news"))   # trusted tier skips the check
+
+
+def test_runner_drops_unlisted_publishers_and_logs_it(world):
+    from autopilot.news import publishers as P
+    env, b = world
+    env.publishers = P.load(Path(__file__).resolve().parents[1] / "config/publishers.yaml")
+    go(env, "open")                      # the fixture item has an example.test link: not on the list
+    assert b.sent == [] and logs.read("decisions") == []
+    r = logs.read("publisher_filter")[-1]
+    assert r["kept"] == 0 and r["dropped"] == 1 and "example.test" in r["top_dropped"]
