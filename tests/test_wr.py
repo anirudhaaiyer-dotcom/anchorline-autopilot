@@ -37,3 +37,14 @@ def test_review_has_trades_and_no_invented_numbers(tmp_path):
     txt = review.build(pilot)
     assert "-2.00%" in txt and "+2.00%" in txt and "Max drawdown on NAV marks: -2.00%" in txt
     assert "Completed trades: 0 of 20" in txt
+
+
+def test_report_links_to_dashboard_only_when_url_is_set(monkeypatch):
+    from autopilot import report
+    pilot = config.load_pilot(ROOT / "config/pilot.yaml")
+    monkeypatch.delenv("DASHBOARD_URL", raising=False)
+    _, text, html = report.render(report.gather(pilot), "ok")
+    assert "Full dashboard" not in text and "Open the full dashboard" not in html
+    monkeypatch.setenv("DASHBOARD_URL", "https://example.test/pilot/")
+    _, text, html = report.render(report.gather(pilot), "ok")
+    assert "Full dashboard: https://example.test/pilot/karthik/" in text and 'href="https://example.test/pilot/karthik/"' in html

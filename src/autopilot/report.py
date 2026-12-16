@@ -1,6 +1,7 @@
 """Report and dashboard data. Built only from data/*.jsonl, so it works with the broker down.
 Every number comes from code; LLM prose passes the number guard or falls back to a template."""
 import csv
+import os
 import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -91,6 +92,7 @@ def gather(pilot: Pilot, now: datetime | None = None) -> dict:
         "halted": runtime.halted(), "last_run": runs[-1] if runs else None,
         "notes": [r["note"] for r in runs[-3:] if r.get("note")],
         "reconcile": logs.read("reconcile_mismatch")[-1:] ,
+        "dashboard_url": os.environ.get("DASHBOARD_URL", ""),
     }
 
 
@@ -187,7 +189,8 @@ CONDITIONS: {{ cond }}
 {% if d.rejections %}REJECTIONS: {% for r in d.rejections[-5:] %}{{ r.symbol }} {{ r.codes|join(',') }}; {% endfor %}
 {% endif %}{% if d.ignored %}UNVERIFIED EMAIL IGNORED: {% for r in d.ignored %}from {{ r.sender }} ({{ r.subject }}); {% endfor %}
 {% endif %}COST: yesterday ${{ '%.4f'|format(d.cost_today.usd if d.cost_today else 0) }} LLM, infrastructure $0 (free tiers), cumulative ${{ '%.4f'|format(d.cost_total) }}
-Learning exercise, not investment advice.
+{% if d.dashboard_url %}Full dashboard: {{ d.dashboard_url }}karthik/
+{% endif %}Learning exercise, not investment advice.
 """)
 HTML = ENV.from_string("""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="font:15px/1.45 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:12px;color:#111">
@@ -201,6 +204,7 @@ HTML = ENV.from_string("""<!doctype html><html lang="en"><meta charset="utf-8"><
 {% for p in d.positions %}<p>{{ p.symbol }} {{ p.pct_nav }}% NAV, day {{ p.days_held }}, forced exit {{ p.forced_exit }}</p>{% else %}<p>None.</p>{% endfor %}
 <p><b>Today:</b> {{ plan }}</p><p><b>Conditions:</b> {{ cond }}</p>
 {% if d.ignored %}<p><b>Unverified email ignored:</b> {% for r in d.ignored %}from {{ r.sender }} ({{ r.subject }}); {% endfor %}</p>{% endif %}
+{% if d.dashboard_url %}<p><a href="{{ d.dashboard_url }}karthik/">Open the full dashboard</a></p>{% endif %}
 <p style="color:#555;font-size:13px">Cost: LLM ${{ '%.4f'|format(d.cost_today.usd if d.cost_today else 0) }}, infrastructure $0, cumulative ${{ '%.4f'|format(d.cost_total) }}. Learning exercise, not investment advice.</p></body></html>""")
 
 
