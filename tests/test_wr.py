@@ -73,3 +73,4 @@ def test_errors_show_only_each_jobs_latest_run_and_never_repeat():
     logs.log("runs", job="linkcheck", run_id="c", status="ok", errors=[])
     logs.log("linkcheck", failures=[])
     assert report.gather(config.load_pilot(ROOT / "config/pilot.yaml"))["errors"] == []
+

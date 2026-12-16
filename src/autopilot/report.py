@@ -37,6 +37,7 @@ def gather(pilot: Pilot, now: datetime | None = None) -> dict:
     today = now.astimezone(runtime.ET).date()
     nav_rows, trades, fills = logs.read("nav"), logs.read("trades"), logs.read("fills")
     entries, rej = logs.read("entries"), logs.read("rejections")
+    rej_date = max((r["run_id"][:10] for r in rej if r.get("run_id")), default=None)   # the last session that refused anything
     start = pilot.account.start_nav
     nav = nav_rows[-1]["nav"] if nav_rows else start
     spy0 = next((r["spy"] for r in nav_rows if r.get("spy")), None)
@@ -85,6 +86,7 @@ def gather(pilot: Pilot, now: datetime | None = None) -> dict:
         "sessions_left": len(sessions), "entry_sessions_left": len(entry_sessions),
         "required_per_session": round(need / len(entry_sessions), 1) if entry_sessions else None, "need": need,
         "actions": last_day_fills, "entries": entries, "rejections": rej[-25:], "conditions": conds,
+        "rej_date": rej_date, "rej_last": [r for r in rej if r.get("run_id", "")[:10] == rej_date][-5:] if rej_date else [],
         "inbox_counts": {s: sum(1 for r in inbox if r.get("status") == s) for s in ("applied", "ignored", "no_change")},
         "ignored": [r for r in inbox if r.get("status") == "ignored"][-5:],
         "trust": trust_latest, "health": health, "cost_today": cost[-1] if cost else None,
@@ -218,14 +220,10 @@ PLAN FOR TODAY
 STANDING CONDITIONS
 {{ cond }}
 
-{% if d.rejections %}
-CANDIDATES WE DECLINED
-{% for r in d.rejections[-5:] %}- {{ r.symbol }} ({{ r.codes|join(', ') }})
+{% if d.rej_last %}
+CANDIDATES WE DECLINED AT THE LAST SESSION ({{ d.rej_date }})
+{% for r in d.rej_last %}- {{ r.symbol }}: refused by the risk gate ({{ r.codes|join(', ') }})
 {% endfor %}
-
-{% endif %}{% if d.inbox_counts.ignored %}
-EMAILS NOT ACTED ON
-{{ d.inbox_counts.ignored }} email(s) from unverified senders were left untouched.
 
 {% endif %}
 RUNNING COST
@@ -257,8 +255,7 @@ HTML = ENV.from_string("""<!doctype html><html lang="en"><meta charset="utf-8"><
 <p>{{ d.n_closed }} of {{ target }} trades are complete; {{ d.need }} remain with {{ d.entry_sessions_left }} entry session(s) left{% if d.required_per_session is not none %}, which would take {{ d.required_per_session }} per session{% endif %}. We will not lower the evidence bar to close that gap: a trade without a good reason is worse than no trade.</p>
 <h2 style="font-size:15px;margin:18px 0 4px">Plan for today</h2><p>{{ plan }}</p>
 <h2 style="font-size:15px;margin:18px 0 4px">Standing conditions</h2><p>{{ cond }}</p>
-{% if d.rejections %}<h2 style="font-size:15px;margin:18px 0 4px">Candidates we declined</h2>{% for r in d.rejections[-5:] %}<p style="margin:4px 0">{{ r.symbol }} ({{ r.codes|join(', ') }})</p>{% endfor %}{% endif %}
-{% if d.inbox_counts.ignored %}<h2 style="font-size:15px;margin:18px 0 4px">Emails not acted on</h2><p>{{ d.inbox_counts.ignored }} email(s) from unverified senders were left untouched.</p>{% endif %}
+{% if d.rej_last %}<h2 style="font-size:15px;margin:18px 0 4px">Candidates we declined at the last session ({{ d.rej_date }})</h2>{% for r in d.rej_last %}<p style="margin:4px 0">{{ r.symbol }}: refused by the risk gate ({{ r.codes|join(', ') }})</p>{% endfor %}{% endif %}
 <h2 style="font-size:15px;margin:18px 0 4px">Running cost</h2>
 <p>Model usage yesterday: ${{ '%.4f'|format(d.cost_today.usd if d.cost_today else 0) }}. Infrastructure: $0 (free tiers). Cumulative: ${{ '%.4f'|format(d.cost_total) }}.</p>
 {% if d.vercel_url or d.dashboard_url %}<p><a href="{{ d.vercel_url or d.dashboard_url }}karthik/"><b>Open the full dashboard</b></a></p>{% endif %}

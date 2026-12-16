@@ -188,3 +188,14 @@ def test_karthik_marks_a_muted_source(world, tmp_path):
     logs.log("trust", source="google_news", alpha=b.alpha, beta=b.beta)
     k = (site.build(PILOT, tmp_path / "s", DAY) / "karthik/index.html").read_text()
     assert "muted" in k
+
+
+def test_report_shows_only_last_sessions_rejections_and_never_the_inbox_count(world):
+    golden(world)
+    logs.log("rejections", run_id="2026-12-15-open", symbol="OLD", side="buy", codes=["wide_spread"])
+    logs.log("rejections", run_id="2026-12-16-open", symbol="NEW", side="buy", codes=["low_volume"])
+    for i in range(7):
+        logs.log("inbox", status="ignored", msg_id=f"m{i}", reason="sender_mismatch")
+    _, text, html = report.render(report.gather(PILOT, DAY), "summary")
+    assert "NEW: refused by the risk gate (low_volume)" in text and "OLD" not in text and "(2026-12-16)" in text
+    assert "unverified senders" not in text and "unverified senders" not in html and "Emails not acted on" not in html
