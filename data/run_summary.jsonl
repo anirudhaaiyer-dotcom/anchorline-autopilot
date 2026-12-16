@@ -3,3 +3,4 @@
 {"ts": "2026-12-15T18:20:58.358872+00:00", "run_id": "2026-12-15-linkcheck", "job": "linkcheck", "status": "degraded", "errors": ["dashboard URL not 200"], "buys": [], "sells": [], "rejections": [], "note": ""}
 {"ts": "2026-12-16T04:30:03.684662+00:00", "run_id": "2026-12-15-mark", "job": "mark", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": ""}
 {"ts": "2026-12-16T05:02:21.361737+00:00", "run_id": "2026-12-16-linkcheck", "job": "linkcheck", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": ""}
+{"ts": "2026-12-16T05:07:42.459762+00:00", "run_id": "2026-12-16-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'skipped', 'note': 'ALLOWED_SENDER not set'}"}
