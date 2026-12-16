@@ -220,7 +220,9 @@ def plan_line(d: dict) -> str:
     wd = date.fromisoformat(d["today"]).weekday()
     if wd >= 5:
         return "No trade. Reason: market closed (weekend)."
-    return "Open 20:10 IST, midday 22:30 IST, exit 01:00 IST. No new entries on Fri 18 Dec."
+    from .trigger import SCHEDULE
+    ist = lambda j: f"{(SCHEDULE[j][1] * 60 + SCHEDULE[j][0] + 330) % 1440 // 60:02d}:{(SCHEDULE[j][0] + 30) % 60:02d}"   # UTC cron to IST, from the one schedule list
+    return f"Open {ist('open')} IST, midday {ist('midday')} IST, exit {ist('exit')} IST. No new entries on Fri 18 Dec."
 
 
 def render(d: dict, summ: str) -> tuple[str, str, str]:
