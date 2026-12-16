@@ -107,7 +107,7 @@ def test_site_pages_and_content(world, tmp_path, monkeypatch):
     golden(world)
     out = site.build(PILOT, tmp_path / "site", DAY)
     pages = list(out.rglob("*.html"))
-    assert len(pages) == 1 + 1 + 1 + 14
+    assert len(pages) == 5 + 14   # overview, desk view, summary, families, test page, plus 14 family pages
     k = (out / "karthik/index.html").read_text()
     assert "raised guidance" in k and "raised full-year guidance" in k and "Gate rejections" in k and "Source registry" in k
     a = (out / "anand/index.html").read_text()

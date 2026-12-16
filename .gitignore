@@ -8,3 +8,4 @@ __pycache__/
 /site/
 .wrangler/
 node_modules/
+.taste-skill/

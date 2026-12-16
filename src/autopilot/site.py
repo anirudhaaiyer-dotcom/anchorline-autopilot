@@ -1,116 +1,161 @@
-"""Static dashboard: /karthik, /family/<id> (14), /anand, overview. No JavaScript, no secrets, read-only.
-Built only from data/*.jsonl and config/. Production would add authentication."""
+"""Static dashboard: /karthik, /family/<id> (14), /anand, /verify, overview. No JavaScript, no secrets, read-only.
+Built only from data/*.jsonl and config/. Production would add authentication.
+Look: "Pastel consumer" app style (open-plane sidebar on the page ground, white 20px cards, Manrope, pale tints, one blue data hue)."""
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from . import logs, report
+from . import logs, report, trigger
 from .config import Pilot
 from .news import items as news_items
 from .news import sources as news_sources
 from .news import trust as news_trust
 
 CSS = """
-:root{color-scheme:light;--bg:#f3f5f8;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e6eaf0;--soft:#f6f8fb;
---brand:#4f46e5;--brand-soft:#eef0ff;--up:#0a7f58;--up-soft:#e6f6ef;--down:#c62a2f;--down-soft:#fdecec;--warn:#b45309;--warn-soft:#fff4e0;
---r:14px;--shadow:0 1px 2px rgba(15,23,42,.05),0 4px 14px rgba(15,23,42,.04)}
+:root{color-scheme:light;--ground:#f3f5f7;--surface:#fff;--raised:#f2f8fd;--border:#e6e6e6;--rule:#f0f1f2;--control:#d6d9dd;--active:#e9ecef;
+--text:#1b1d1f;--muted:#5c6064;--accent:#1d5fd6;--accent-soft:#dcf1ff;--accent-ink:#0a3a80;--positive:#2f7a45;--negative:#c41c29;
+--c1:#1d5fd6;--c2:#b45309;--c3:#2a8798;--grid:#e5e5e5;--ok-bg:#dcfae5;--ok-ink:#04250e;--bad-bg:#ffedea;--bad-ink:#831c1e;
+--warn-bg:#fffbeb;--warn-ink:#92400e;--neu-bg:#eef1f4;--neu-ink:#3a3d40;--gap:24px;
+--font:"Manrope",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
-a{color:var(--brand);text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:rgba(79,70,229,.15)}a:hover{text-decoration:underline}
-a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #f59e0b;outline-offset:2px;border-radius:6px}
-.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px 12px;z-index:30;border-radius:8px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
-.top-in{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:650;letter-spacing:-.01em}.brand:hover{text-decoration:none}
-.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#4338ca);display:grid;place-items:center;flex:none}
-.logo svg{width:18px;height:18px}
-.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--brand-soft);color:var(--brand);white-space:nowrap}
-.chip.up{background:var(--up-soft);color:var(--up)}.chip.down{background:var(--down-soft);color:var(--down)}.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.grey{background:var(--soft);color:var(--mut);border:1px solid var(--line)}
-a.chip:hover{text-decoration:none;filter:brightness(.96)}
-nav{display:flex;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px;margin-left:auto;overflow-x:auto}
-nav a{padding:6px 14px;border-radius:999px;color:var(--mut);font-weight:600;font-size:14px;white-space:nowrap}
-nav a:hover{text-decoration:none;color:var(--ink)}nav a[aria-current=page]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
-main{max-width:1120px;margin:0 auto;padding:20px 16px 8px}
-.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;margin-bottom:16px}
-h1{font-size:26px;line-height:1.2;margin:0;letter-spacing:-.02em;text-wrap:balance}h2{font-size:17px;margin:0;letter-spacing:-.01em;text-wrap:balance}
-.sub{color:var(--mut);font-size:13.5px;margin:4px 0 0}
-.grid{display:grid;gap:16px;margin-top:16px}.g2{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}.g2e{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;min-width:0;margin-top:16px}
-.head+.grid,.head+.card,.grid>.card{margin-top:0}
-.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.lab{color:var(--mut);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
-.big{font-size:38px;line-height:1.1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:6px 0 8px}
-.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
-.pill{display:inline-flex;align-items:center;gap:4px;border-radius:8px;padding:3px 9px;font-weight:650;font-size:13.5px;font-variant-numeric:tabular-nums}
-.pill.up{background:var(--up-soft);color:var(--up)}.pill.down{background:var(--down-soft);color:var(--down)}.pill.flat{background:var(--soft);color:var(--mut)}
-.up{color:var(--up)}.down{color:var(--down)}.mut{color:var(--mut)}
-.strip{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:16px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
-.tile b{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:3px}.tile small{color:var(--mut);font-size:12px}
-.chart{width:100%;height:auto;display:block;margin-top:14px}.chart .gl{stroke:var(--line);stroke-width:1}.chart .zl{stroke:#cbd5e1;stroke-width:1;stroke-dasharray:4 4}
-.chart text{fill:var(--mut);font-size:11px;font-variant-numeric:tabular-nums}
-.chart .nav{fill:none;stroke:var(--brand);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.chart .spy{fill:none;stroke:#d97706;stroke-width:2;stroke-dasharray:5 4}
-.leg{display:flex;gap:16px;font-size:12.5px;color:var(--mut);margin-top:6px}.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--brand)}.leg i.s{background:#d97706}
-.empty{background:var(--soft);border:1px dashed #cbd5e1;border-radius:12px;padding:22px;text-align:center;color:var(--mut);font-size:14px;margin:14px 0 0}
-.ring{display:grid;place-items:center;position:relative;width:132px;margin:8px auto 10px}.ring svg{width:132px;height:132px;transform:rotate(-90deg)}
-.ring .t{stroke:var(--line)}.ring .v{stroke:var(--brand);stroke-linecap:round}.ring div{position:absolute;text-align:center;line-height:1.15}.ring b{font-size:28px;font-variant-numeric:tabular-nums}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.kv span:first-child{color:var(--mut)}.kv b{font-variant-numeric:tabular-nums}
-.bar{height:8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);overflow:hidden;display:flex}.bar i{display:block;height:100%}
-.c0{background:#6366f1}.c1{background:#0ea5e9}.c2{background:#14b8a6}.c3{background:#f59e0b}.c4{background:#ec4899}.c5{background:#8b5cf6}.cc{background:#cbd5e1}
-.bar.one i{background:var(--brand)}
-.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mut)}.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
-.wrap{overflow-x:auto;margin:0 -18px;padding:0 18px}table{border-collapse:collapse;width:100%;font-size:14px}
-th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:650;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-tbody th{text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);border-bottom:1px solid var(--line);padding:12px 10px}
-td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle;font-variant-numeric:tabular-nums}tr:last-child td,tr:last-child th{border-bottom:0}
-.r{text-align:right}th.r{text-align:right}
-.sym{display:flex;align-items:center;gap:11px;font-weight:650;min-width:120px;text-align:left}.sym small{display:block;font-weight:500;color:var(--mut);font-size:12px}
-.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none;letter-spacing:.02em}
-.a0{background:#6366f1}.a1{background:#0ea5e9}.a2{background:#14b8a6}.a3{background:#f59e0b}.a4{background:#ec4899}.a5{background:#8b5cf6}
-.cap{color:var(--mut);font-size:12.5px;margin:10px 0 0}
-.steps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:6px}
-.step{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft)}.step b{display:block;font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.step small{color:var(--mut);font-size:12.5px}.sub2{margin:18px 0 8px;font-size:14px;font-weight:650}
-.srcbar{display:grid;grid-template-columns:110px 1fr 56px;align-items:center;gap:10px;padding:5px 0;font-size:13.5px}.srcbar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.allin{background:var(--warn-soft);border:1px solid #f3d9a8;border-radius:12px;padding:14px;margin-top:16px}.allin b{font-variant-numeric:tabular-nums}
-.card,.tile,.quote,.list li>span{overflow-wrap:anywhere}.list li>span{min-width:0}
-.deal{display:flex;flex-direction:column;gap:12px;margin-top:0}.deal .top2{display:flex;align-items:center;gap:11px;justify-content:space-between;flex-wrap:wrap}
-.deal p{margin:0}.quote{margin:0;border-left:3px solid var(--brand);background:var(--soft);padding:9px 12px;border-radius:0 10px 10px 0;color:#334155;font-size:13.5px}
+body{margin:0;background:var(--ground);color:var(--text);font:400 16px/1.5 var(--font);font-variant-numeric:tabular-nums}
+a{color:var(--accent-ink);text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:rgba(29,95,214,.12)}a:hover{text-decoration:underline}
+a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px 12px;z-index:40;border-radius:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.col{min-width:0;display:flex;flex-direction:column}
+.side{position:sticky;top:0;align-self:start;height:100vh;padding:24px 12px 20px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 12px 6px;color:var(--text);font-weight:600;font-size:16px}.brand:hover{text-decoration:none}
+.mark{width:32px;height:32px;flex:none}.mark svg{width:32px;height:32px;display:block}
+.scope{margin:6px 0 14px;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--border);font-size:14px;line-height:1.35}
+.scope b{display:block;font-weight:600}.scope span{color:var(--muted);font-size:13px}
+.glab{padding:10px 12px 4px;font-size:13px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:10px;color:var(--muted);font-size:14px}
+.nav a:hover{text-decoration:none;color:var(--text);background:#eaedf0}.nav a[aria-current=page]{background:var(--active);color:var(--text);font-weight:500}
+.nav svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sfoot{margin-top:auto;padding:12px;font-size:13px;color:var(--muted);display:grid;gap:8px}
+.mtop{display:none;position:sticky;top:0;z-index:30;background:var(--ground);height:52px;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--border)}
+.mtop .brand{padding:0}.menu summary{list-style:none;cursor:pointer;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--control);display:flex;align-items:center;font-size:14px;font-weight:500;background:var(--surface)}
+.menu summary::-webkit-details-marker{display:none}.menu .sheet{overscroll-behavior:contain;position:absolute;left:0;right:0;top:52px;background:var(--surface);padding:12px 16px 20px;border-bottom:1px solid var(--border);display:grid;gap:2px}
+.menu:not([open]) .sheet{display:none}
+.menu .sheet a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--text);font-size:16px}.menu .sheet a[aria-current=page]{background:var(--active);font-weight:500}
+.menu .sheet svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.canvas{width:100%;max-width:1200px;margin:0 auto;padding:36px 32px 8px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 24px;margin-bottom:var(--gap)}
+h1{font-size:28px;line-height:1.2;font-weight:600;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:20px;line-height:1.3;font-weight:500;margin:0;letter-spacing:-.01em}h3{font-size:16px;font-weight:500;margin:0}
+.sub{margin:6px 0 0;color:var(--muted);font-size:16px;max-width:70ch}
+.page{display:grid;gap:var(--gap)}
+.g{display:grid;gap:var(--gap)}.g2{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}.ge{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gc{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;min-width:0}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.lab{color:var(--muted);font-size:14px}
+.fig{font-size:32px;line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:6px 0 10px}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;font-size:14px}
+.up{color:var(--positive)}.down{color:var(--negative)}.mut{color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:4px;height:24px;border-radius:999px;padding:0 10px;font-weight:500;font-size:13px}
+.pill.up{background:var(--ok-bg);color:var(--ok-ink)}.pill.down{background:var(--bad-bg);color:var(--bad-ink)}.pill.flat{background:var(--neu-bg);color:var(--neu-ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;border-radius:999px;padding:0 10px;font-size:13px;font-weight:500;background:var(--accent-soft);color:var(--accent-ink);white-space:nowrap;flex:none}
+.chip.up{background:var(--ok-bg);color:var(--ok-ink)}.chip.down{background:var(--bad-bg);color:var(--bad-ink)}.chip.warn{background:var(--warn-bg);color:var(--warn-ink);box-shadow:inset 0 0 0 1px #fde68a}.chip.grey{background:var(--neu-bg);color:var(--neu-ink)}
+a.chip:hover{text-decoration:none;filter:brightness(.97)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 0;border-top:1px solid var(--rule)}
+.kpis div{padding:16px 16px 0;border-left:1px solid var(--rule)}.kpis div:first-child{padding-left:0;border-left:0}
+.kpis dt{color:var(--muted);font-size:14px}.kpis dd{margin:2px 0 0;font-size:20px;font-weight:600}.kpis small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.chart{width:100%;height:auto;display:block;margin-top:14px}.chart .gl{stroke:var(--grid);stroke-width:1}.chart .zl{stroke:#c3c7cc;stroke-width:1.5}
+.chart text{fill:var(--muted);font-size:13px;font-family:var(--font);font-variant-numeric:tabular-nums}
+.chart .nav{fill:none;stroke:var(--accent);stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round}.chart .spy{fill:none;stroke:#9aa0a6;stroke-width:2;stroke-linejoin:round}
+.leg{display:flex;gap:18px;font-size:13px;color:var(--muted);margin-top:8px}.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--accent)}.leg i.s{background:#9aa0a6}
+.empty{background:var(--ground);border:1px dashed var(--control);border-radius:10px;padding:14px;text-align:center;color:var(--muted);font-size:14px;margin:0}
+.ring{display:grid;place-items:center;position:relative;width:132px;margin:4px auto 12px}.ring svg{width:132px;height:132px;transform:rotate(-90deg)}
+.ring .t{stroke:var(--active)}.ring .v{stroke:var(--accent);stroke-linecap:round}.ring div{position:absolute;text-align:center;line-height:1.15}.ring b{font-size:28px;font-weight:600}.ring span{font-size:13px;color:var(--muted)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--rule);font-size:14px}.kv span:first-child{color:var(--muted)}.kv b{font-weight:600}
+.bar{height:6px;border-radius:99px;background:var(--active);overflow:hidden}.bar i{display:block;height:100%;background:var(--text);border-radius:99px}
+.bar.hue i{background:var(--accent)}
+.stack{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;background:var(--active)}.stack i{display:block;height:100%}
+.c0{background:var(--c1)}.c1{background:var(--c2)}.c2{background:var(--c3)}.c3{background:#6b7075}.c4{background:#9aa0a6}.c5{background:#b9bdc2}.cc{background:#d6d9dd}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--muted)}.key i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:13px;color:var(--muted);font-weight:500;text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+td,tbody th{padding:14px 12px;border-bottom:1px solid var(--rule);vertical-align:middle;font-size:14px;color:var(--text);font-weight:400;text-transform:none}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}.r{text-align:right}th.r{text-align:right}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.sym{display:flex;align-items:center;gap:12px;min-width:150px;text-align:left;font-weight:500;font-size:16px}.sym small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;flex:none}
+.t0{background:#dcf1ff;color:#0a3a80}.t1{background:#dcfae5;color:#04250e}.t2{background:#fff1d6;color:#6b3a06}.t3{background:#ffe4ee;color:#7d1a42}.t4{background:#d6f3f0;color:#0d4a46}.t5{background:#ede6d3;color:#4d3f17}
+.cap{color:var(--muted);font-size:13px;margin:12px 0 0}
+.clock{display:inline-flex;gap:3px;vertical-align:middle}.clock i{width:20px;height:6px;border-radius:3px;background:var(--active)}.clock i.on{background:var(--accent)}
+.wt{display:grid;gap:5px;min-width:120px}.wt small{font-size:13px;color:var(--muted)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule)}
+.step{padding:16px 16px 0;border-left:1px solid var(--rule)}.step:first-child{padding-left:0;border-left:0}
+.step .lab{display:block}.step b{display:block;font-size:20px;font-weight:600;margin:2px 0}.step small{color:var(--muted);font-size:13px}
+.sub2{margin:24px 0 8px;font-size:14px;font-weight:600}
+.srcbar{display:grid;grid-template-columns:120px 1fr 56px;align-items:center;gap:12px;padding:6px 0;font-size:14px}.srcbar span:last-child{text-align:right}
+.allin{background:var(--warn-bg);border:1px solid #fde68a;color:var(--warn-ink);border-radius:10px;padding:14px 16px;margin-top:24px;font-size:14px}
+.card,.quote,.list li>span,.nt{overflow-wrap:anywhere}.list li>span{min-width:0}
+.deal{display:flex;flex-direction:column;gap:14px}.deal .top2{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}.deal p{margin:0}
+.quote{margin:0;background:var(--raised);padding:12px 14px;border-radius:10px;color:#2d3135;font-size:14px}
 .deal .foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto}
-.src{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:650;background:#fff}.src:hover{background:var(--brand-soft);text-decoration:none}
-.list{list-style:none;margin:0;padding:0}.list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}.list li:first-child{border-top:0}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#cbd5e1;margin-right:8px}.dot.ok{background:var(--up)}.dot.bad{background:var(--down)}
-.chk{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-top:1px solid var(--line)}.chk:first-of-type{border-top:0}
-.chk .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--up-soft);color:var(--up);font-weight:800;font-size:14px}
-.chk .ic.bad{background:var(--down-soft);color:var(--down)}.chk .bd{flex:1;min-width:0}.chk .bd b{display:block}.chk .bd .bar{margin-top:8px}
-details.card{padding:0}details summary{cursor:pointer;list-style:none;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:650;font-size:16px}
-details summary::-webkit-details-marker{display:none}details summary::after{content:"+";font-size:20px;color:var(--mut);line-height:1}details[open] summary::after{content:"\\2212"}
-details .in{padding:0 18px 18px}
-.warn{background:var(--down-soft);border:1px solid #f6c4c6;color:#7a1f23;border-radius:12px;padding:12px 14px;margin-bottom:16px}
-.fams{display:flex;gap:6px;overflow-x:auto;padding:2px 0 14px}.fams a{flex:none}
-.tilelink{display:block;color:inherit}.tilelink:hover{text-decoration:none;border-color:#c7cdfd}.tilelink h3{margin:0;font-size:16px}
-.intro{background:linear-gradient(135deg,#4f46e5,#3730a3);color:#fff;border:0;margin-top:0}.intro p{color:#e0e7ff;margin:8px 0 0;max-width:62ch}.intro h1{color:#fff}
-footer{max-width:1120px;margin:0 auto;padding:18px 16px 36px;color:var(--mut);font-size:12.5px}
-@media (max-width:860px){.g2,.g2e{grid-template-columns:minmax(0,1fr)}nav{margin-left:0;width:100%}.big{font-size:32px}}
-@media (max-width:520px){main{padding:14px 12px 4px}.card{padding:14px}.wrap{margin:0 -14px;padding:0 14px}h1{font-size:22px}}
-@media (prefers-reduced-motion:no-preference){.card,.tile{transition:border-color .15s}}
+.src{display:inline-flex;align-items:center;gap:6px;height:32px;border:1px solid var(--control);border-radius:999px;padding:0 14px;font-size:13px;font-weight:500;color:var(--text);background:#fff}.src:hover{background:var(--accent-soft);text-decoration:none}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--rule);font-size:14px}.list li:first-child{border-top:0;padding-top:0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#b9bdc2;margin-right:8px}.dot.ok{background:var(--positive)}.dot.bad{background:var(--negative)}
+.nts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gap)}.nts .nt:nth-child(2){border-top:0;padding-top:0}
+.nt{padding:12px 0;border-top:1px solid var(--rule)}.nt:first-child{border-top:0;padding-top:0}.nt b{display:block;font-weight:500}.nt span{color:var(--muted);font-size:14px}
+.chk{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--rule)}.chk:first-of-type{border-top:0;padding-top:0}
+.chk .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--ok-bg);color:var(--ok-ink);font-weight:600;font-size:13px}
+.chk .ic.bad{background:var(--bad-bg);color:var(--bad-ink)}.chk .bd{flex:1;min-width:0}.chk .bd b{display:block;font-weight:500}.chk .bd span{color:var(--muted);font-size:14px}.chk .bd .bar{margin-top:8px}
+details.card{padding:0}details summary{cursor:pointer;list-style:none;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;font-weight:500;font-size:20px;min-height:44px}
+details summary::-webkit-details-marker{display:none}details summary::after{content:"+";font-size:20px;color:var(--muted);line-height:1}details[open] summary::after{content:"\\2212"}
+details .in{padding:0 24px 24px}
+.warn{background:var(--bad-bg);border:1px solid #f6c4c6;color:var(--bad-ink);border-radius:14px;padding:12px 16px;margin-bottom:var(--gap)}
+.fampick{margin-bottom:var(--gap)}.fampick summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--control);background:var(--surface);font-size:14px;font-weight:500}
+.fampick summary::-webkit-details-marker{display:none}.fampick summary::after{content:"\\25BE";color:var(--muted)}.fampick .chips{display:flex;flex-wrap:wrap;gap:8px;padding-top:14px}
+.tilelink{display:block;color:inherit}.tilelink:hover{text-decoration:none;border-color:var(--control)}.tilelink h3{margin:0}
+.vl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;font-size:14px;font-weight:500}
+.pills{display:flex;flex-wrap:wrap;gap:10px}
+.steps2{margin:0;padding:0;list-style:none;display:grid;gap:14px;counter-reset:s}.steps2 li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start}
+.steps2 li::before{content:counter(s);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-ink);font-size:14px;font-weight:600}
+.steps2 b{font-weight:500}.steps2 span{display:block;color:var(--muted);font-size:14px}
+footer{max-width:1200px;width:100%;margin:0 auto;padding:24px 32px 40px;color:var(--muted);font-size:13px}
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.app{display:block}.side{display:none}.mtop{display:flex}.canvas{padding:24px 20px 8px}footer{padding:20px 20px 36px}}
+@media (max-width:640px){.chart text{font-size:20px}.ge,.g4{grid-template-columns:minmax(0,1fr)}.card{padding:20px;border-radius:20px}.fig{font-size:28px}h1{font-size:24px}
+.kpis,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis div:nth-child(odd),.step:nth-child(odd){padding-left:0;border-left:0}.kpis div,.step{padding-bottom:14px}
+.srcbar{grid-template-columns:90px 1fr 44px}.nts{grid-template-columns:minmax(0,1fr)}.nts .nt:nth-child(2){border-top:1px solid var(--rule);padding-top:12px}details summary{padding:18px 20px}details .in{padding:0 20px 20px}}
+@media (prefers-reduced-motion:no-preference){.card,.nav a,.chip{transition:border-color .15s,background-color .15s}}
 """
 
-LOGO = ('<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" '
-        'aria-hidden="true"><path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/></svg>')
+MARK = ('<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="#dcf1ff" stroke-width="5"/>'
+        '<path d="M16 4A12 12 0 0 1 26.4 22" fill="none" stroke="#1d5fd6" stroke-width="5" stroke-linecap="round"/></svg>')
+
+ICONS = {
+    "home": '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg>',
+    "karthik": '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5h11M4.5 11V7.5M8 11V3.5M11.5 11V8.5"/></svg>',
+    "anand": '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>',
+    "family": '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="6" r="2"/><circle cx="11" cy="7" r="1.6"/><path d="M2 13c.5-2.5 2-3.5 3.5-3.5S8.5 10.5 9 13M10.5 13c.3-1.5 1-2.3 2-2.3 1 0 1.7.8 2 2.3"/></svg>',
+    "verify": '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z"/><path d="M5.8 8l1.6 1.6L10.4 6.5"/></svg>',
+}
 
 BASE = report.ENV.from_string("""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f5f8"><title>{{ title }} | Anchorline pilot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f5f7"><title>{{ title }} | Anchorline pilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ root }}assets/style.css"></head><body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="top-in"><a class="brand" href="{{ root }}"><span class="logo">{{ logo|safe }}</span><span translate="no">Anchorline</span></a>
-<span class="chip grey">Autopilot pilot &middot; paper</span>
-<nav aria-label="Views"><a href="{{ root }}"{% if active=='home' %} aria-current="page"{% endif %}>Overview</a><a href="{{ root }}karthik/"{% if active=='karthik' %} aria-current="page"{% endif %}>Karthik</a><a href="{{ root }}family/{{ fam1 }}/"{% if active=='family' %} aria-current="page"{% endif %}>Families</a><a href="{{ root }}anand/"{% if active=='anand' %} aria-current="page"{% endif %}>Anand</a></nav></div></header>
-<main id="main">{% if d.halted %}<p class="warn" role="alert"><b>HALTED.</b> All orders are stopped.</p>{% endif %}{{ body|safe }}</main>
-<footer>Learning exercise, not investment advice. Paper trading with fictional money; the 14 families are fictional. Public read-only view; production would add authentication. Data as of {{ when }}.</footer></body></html>""")
+<div class="app"><aside class="side"><a class="brand" href="{{ root }}"><span class="mark">{{ mark|safe }}</span><span translate="no">Anchorline Autopilot</span></a>
+<div class="scope"><b>Paper pilot</b><span>Mon 14 to Fri 18 Dec 2026 &middot; paper account</span></div>
+<div class="glab">Views</div><nav class="nav" aria-label="Views">{{ nav|safe }}</nav>
+<div class="sfoot">{{ status|safe }}<span>Updated {{ when }}</span></div></aside>
+<div class="col"><header class="mtop"><a class="brand" href="{{ root }}"><span class="mark">{{ mark|safe }}</span><span translate="no">Anchorline</span></a>
+<details class="menu"><summary>Menu</summary><nav class="sheet" aria-label="Views (menu)">{{ nav|safe }}</nav></details></header>
+<main id="main" class="canvas">{% if d.halted %}<p class="warn" role="alert"><b>HALTED.</b> All orders are stopped.</p>{% endif %}{{ body|safe }}</main>
+<footer>Learning exercise, not investment advice. Paper trading with fictional money; the 14 families are fictional. Public read-only view; production would add authentication. Data as of {{ when }}.</footer></div></div></body></html>""")
 
+CHECK = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2L9.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 TARGET = report.TARGET_TRADES
+RAW = f"https://github.com/{trigger.REPO}/blob/main/data/"
 
 
 def _esc(s) -> str:
@@ -136,6 +181,19 @@ def _when(iso: str) -> str:
         return iso
 
 
+def _day(iso: str) -> str:
+    try:
+        return datetime.fromisoformat(iso).strftime("%a %d %b")
+    except ValueError:
+        return iso
+
+
+def _ist(job: str) -> str:
+    m, h = trigger.SCHEDULE[job]
+    t = (h * 60 + m + 330) % 1440
+    return f"{t // 60:02d}:{t % 60:02d}"
+
+
 def _chip(text: str, kind: str = "") -> str:
     return f'<span class="chip {kind}">{text}</span>'
 
@@ -144,12 +202,12 @@ def _ul(items: list, empty: str) -> str:
     return f'<ul class="list">{"".join(items)}</ul>' if items else f'<p class="empty">{empty}</p>'
 
 
-def _bar(pct: float) -> str:
-    return f'<div class="bar one" role="img" aria-label="{pct:.0f} percent"><i style="width:{max(0, min(pct, 100)):.0f}%"></i></div>'
+def _bar(pct: float, cls: str = "") -> str:
+    return f'<div class="bar {cls}" role="img" aria-label="{pct:.0f} percent"><i style="width:{max(0, min(pct, 100)):.0f}%"></i></div>'
 
 
 def _av(sym: str) -> str:
-    return f'<span class="av a{sum(map(ord, sym)) % 6}" aria-hidden="true">{_esc(sym[:2])}</span>'
+    return f'<span class="av t{sum(map(ord, sym)) % 6}" aria-hidden="true">{_esc(sym[:2])}</span>'
 
 
 def _pill(v, fmt="{:+.2f}%") -> str:
@@ -166,6 +224,18 @@ def _link(url: str, label="Read the source") -> str:
             f'<span class="sr"> (opens in new tab)</span></a>')
 
 
+def _clock(days: int) -> str:
+    on = max(0, min(int(days), 3))
+    return f'<span class="clock" role="img" aria-label="Day {on} of 3">' + "".join(f'<i class="{"on" if i < on else ""}"></i>' for i in range(3)) + "</span>"
+
+
+def _ticks(lo: float, hi: float) -> tuple[list[float], int]:
+    span = max(hi - lo, 0.02)
+    step = next(s for s in (0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20) if span / s <= 5)
+    k0, k1 = int(lo // step), int(-(-hi // step))
+    return [round(k * step, 6) for k in range(k0, k1 + 1)], (2 if step < 0.1 else 1 if step < 1 else 0)
+
+
 def _chart(series) -> str:
     pts = list(series)
     if not pts:
@@ -178,49 +248,44 @@ def _chart(series) -> str:
     nav = [(p[1] / n0 - 1) * 100 for p in pts]
     spy = [((p[2] / s0 - 1) * 100) if s0 and p[2] else None for p in pts]
     vals = nav + [v for v in spy if v is not None] + [0.0]
-    lo, hi = min(vals), max(vals)
-    pad = max((hi - lo) * 0.18, 0.04)
-    lo, hi = lo - pad, hi + pad
-    W, H, L, R, T, B = 640, 230, 54, 14, 14, 30
+    ticks, dec = _ticks(min(vals), max(vals))
+    lo, hi = ticks[0], ticks[-1]
+    W, H, L, R, T, B = 720, 220, 76, 16, 12, 30
     x = lambda i: L + i * (W - L - R) / (len(pts) - 1)  # noqa: E731
     y = lambda v: T + (hi - v) / (hi - lo) * (H - T - B)  # noqa: E731
     grid = "".join(f'<line class="gl" x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/>'
-                   f'<text x="{L - 8}" y="{y(v) + 4:.1f}" text-anchor="end">{v:+.2f}%</text>' for v in [lo + (hi - lo) * k / 3 for k in range(4)])
+                   f'<text x="{L - 10}" y="{y(v) + 4:.1f}" text-anchor="end">{v:+.{dec}f}%</text>' for v in ticks)
     nav_pts = " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in enumerate(nav))
-    base = H - B
-    area = f"{L},{base} {nav_pts} {x(len(pts) - 1):.1f},{base}"
     spy_pts = " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in enumerate(spy) if v is not None)
     spy_line = f'<polyline class="spy" points="{spy_pts}"/>' if spy_pts else ""
     lab = lambda t: f"{t[8:10]}/{t[5:7]} {t[11:16]}"  # noqa: E731
-    return (f'<svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-labelledby="ct cd"><title id="ct">NAV vs SPY</title>'
+    return (f'<svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-labelledby="ct cd"><title id="ct">NAV against SPY</title>'
             f'<desc id="cd">Return since start, in percent. NAV ends at {nav[-1]:+.2f} percent.</desc>'
-            '<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f46e5" stop-opacity=".22"/>'
-            '<stop offset="1" stop-color="#4f46e5" stop-opacity="0"/></linearGradient></defs>'
             f'{grid}<line class="zl" x1="{L}" x2="{W - R}" y1="{y(0):.1f}" y2="{y(0):.1f}"/>'
-            f'<polygon fill="url(#ga)" points="{area}"/><polyline class="nav" points="{nav_pts}"/>{spy_line}'
-            f'<circle cx="{x(len(pts) - 1):.1f}" cy="{y(nav[-1]):.1f}" r="4.5" fill="#4f46e5" stroke="#fff" stroke-width="2"/>'
+            f'{spy_line}<polyline class="nav" points="{nav_pts}"/>'
+            f'<circle cx="{x(len(pts) - 1):.1f}" cy="{y(nav[-1]):.1f}" r="4.5" fill="#1d5fd6" stroke="#fff" stroke-width="2"/>'
             f'<text x="{L}" y="{H - 8}">{lab(pts[0][0])}</text><text x="{W - R}" y="{H - 8}" text-anchor="end">{lab(pts[-1][0])}</text></svg>'
             '<div class="leg"><span><i></i>Pilot NAV</span><span><i class="s"></i>SPY (market)</span></div>'
             + ('<p class="cap">One snapshot so far. The line grows with every run.</p>' if one else ""))
 
 
 def _ring(done: int, target: int) -> str:
-    c = 2 * 3.14159 * 52
+    c = 2 * 3.14159 * 54
     frac = min(done / target, 1) if target else 0
-    return (f'<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="t" cx="60" cy="60" r="52" fill="none" stroke-width="10"/>'
-            f'<circle class="v" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-dasharray="{c * frac:.1f} {c:.1f}"/></svg>'
-            f'<div><b>{done}</b><br><span class="mut">of {target}</span></div></div>')
+    return (f'<div class="ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="t" cx="66" cy="66" r="54" fill="none" stroke-width="8"/>'
+            f'<circle class="v" cx="66" cy="66" r="54" fill="none" stroke-width="8" stroke-dasharray="{c * frac:.1f} {c:.1f}"/></svg>'
+            f'<div><b>{done}</b><br><span>of {target}</span></div></div>')
 
 
-def _tiles(items) -> str:
-    return '<div class="strip">' + "".join(
-        f'<div class="tile"><span class="lab">{k}</span><b class="{c}">{v}</b>{f"<small>{s}</small>" if s else ""}</div>' for k, v, c, s in items) + "</div>"
+def _kpis(items) -> str:
+    return '<dl class="kpis">' + "".join(
+        f'<div><dt>{k}</dt><dd class="{c}">{v}</dd>{f"<small>{s}</small>" if s else ""}</div>' for k, v, c, s in items) + "</dl>"
 
 
 def _alloc(positions, cash_pct) -> str:
-    segs = "".join(f'<i class="c{i % 6}" style="width:{p["pct_nav"]}%"></i>' for i, p in enumerate(positions))
-    key = "".join(f'<span><i class="c{i % 6}"></i>{_esc(p["symbol"])} {p["pct_nav"]:.1f}%</span>' for i, p in enumerate(positions))
-    return (f'<div class="bar" role="img" aria-label="Allocation: {len(positions)} positions and {cash_pct:.1f} percent cash">{segs}'
+    segs = "".join(f'<i class="c{min(i, 5)}" style="width:{p["pct_nav"]}%"></i>' for i, p in enumerate(positions))
+    key = "".join(f'<span><i class="c{min(i, 5)}"></i>{_esc(p["symbol"])} {p["pct_nav"]:.1f}%</span>' for i, p in enumerate(positions))
+    return (f'<div class="stack" role="img" aria-label="Allocation: {len(positions)} positions and {cash_pct:.1f} percent cash">{segs}'
             f'<i class="cc" style="width:{max(cash_pct, 0):.1f}%"></i></div><div class="key">{key}<span><i class="cc"></i>Cash {cash_pct:.1f}%</span></div>')
 
 
@@ -243,13 +308,12 @@ def _holdings(d, avg) -> str:
         cost = avg.get(p["symbol"])
         pnl = (val - qty * cost) if cost and qty else None
         pct = (last / cost - 1) * 100 if cost and last else None
-        day = _chip("Day " + str(p["days_held"]) + " of 3")
         rows.append(f'<tr><th scope="row"><div class="sym">{_av(p["symbol"])}<span>{_esc(p["symbol"])}<small>Bought {_esc(p["entry_date"])}</small></span></div></th>'
                     f'<td class="r">{_f(qty)}</td><td class="r">{_f(cost, "${:,.2f}")}</td><td class="r">{_f(last, "${:,.2f}")}</td>'
                     f'<td class="r">${val:,.2f}</td><td class="r"><span class="{_cls(pnl)}">{_f(pnl, "{:+,.2f}")}</span><br>{_pill(pct)}</td>'
-                    f'<td>{_bar(p["pct_nav"] * 10)}<small class="mut">{p["pct_nav"]:.2f}% of NAV (cap 10%)</small></td>'
-                    f'<td>{day}<br><small class="mut">Exit by {_esc(p["forced_exit"])}</small></td></tr>')
-    heads = ["Holding", "Qty", "Avg cost", "Last", "Value", "P&amp;L", "Weight", "Hold"]
+                    f'<td><div class="wt">{_bar(p["pct_nav"] * 10)}<small>{p["pct_nav"]:.2f}% of NAV (cap 10%)</small></div></td>'
+                    f'<td>{_clock(p["days_held"])}<br><small class="mut">Day {p["days_held"]} of 3 &middot; sell by {_esc(p["forced_exit"])}</small></td></tr>')
+    heads = ["Holding", "Qty", "Avg cost", "Last", "Value", "P&amp;L", "Weight", "Three-day clock"]
     th = "".join(f'<th scope="col"{" class=r" if i in (1, 2, 3, 4, 5) else ""}>{h}</th>' for i, h in enumerate(heads))
     return (f'<div class="wrap" tabindex="0" role="region" aria-label="Holdings"><table><caption class="sr">Holdings</caption>'
             f'<thead><tr>{th}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
@@ -271,14 +335,30 @@ def _deal_cards(d) -> str:
                      f'<small>Bought {_esc(e["date"])} &middot; {_f(e.get("pct_nav"))}% of NAV</small></span></div>{out}</div>'
                      f'<p><b>Why:</b> {_esc(e.get("reason", ""))}</p><blockquote class="quote"><q>{_esc(e.get("quote", ""))}</q></blockquote>'
                      f'<div class="foot">{_link(e.get("url", ""))}{_chip("Source trust " + _f(e.get("weight")), "grey")}</div></article>')
-    return f'<div class="grid g3">{"".join(cards)}</div>' if cards else '<p class="empty">No trades yet.</p>'
+    return f'<div class="g gc">{"".join(cards)}</div>' if cards else '<p class="empty">No trades yet.</p>'
+
+
+def _strip(d) -> str:
+    nr = logs.read("nav")
+    cp = (nr[-1]["cash"] / d["nav"] * 100) if nr and d["nav"] else 100.0
+    return _kpis([("Cash", f"{cp:.1f}%", "", "reserve 10%"), ("Day change", _f(d["day_change_pct"], "{:+.2f}%"), _cls(d["day_change_pct"]), "vs last close"),
+                  ("Largest position", f'{d["largest_pct"]:.2f}%', "", "cap 10%"), ("Win rate", _f(d["win_rate"], "{}%"), "", "closed trades")])
 
 
 def _hero(d, title, extra="") -> str:
     delta = d["nav"] - d["start_nav"]
-    return (f'<div class="card"><span class="lab">{title}</span><div class="big">${d["nav"]:,.2f}</div>'
+    return (f'<section class="card"><div class="ch"><h2>{title}</h2></div><div class="lab">Portfolio value</div><div class="fig">${d["nav"]:,.2f}</div>'
             f'<div class="row">{_pill(d["total_ret_pct"])}<span class="{_cls(delta)}"><b>{delta:+,.2f}</b> since start</span>'
-            f'<span class="mut">SPY {_f(d["spy_ret_pct"], "{:+.2f}%")}</span></div>{extra}</div>')
+            f'<span class="mut">SPY {_f(d["spy_ret_pct"], "{:+.2f}%")}</span></div>{extra}</section>')
+
+
+def _progress(d) -> str:
+    return (f'<section class="card"><div class="ch"><h2>Pilot progress</h2></div>{_ring(d["n_closed"], TARGET)}'
+            f'<p class="lab" style="text-align:center;margin:0 0 10px">completed trades &middot; {d["n_open"]} open</p>'
+            f'<div class="kv"><span>Trades still needed</span><b>{d["need"]}</b></div><div class="kv"><span>Entry sessions left</span><b>{d["entry_sessions_left"]}</b></div>'
+            f'<div class="kv"><span>Needed per session</span><b>{_f(d["required_per_session"])}</b></div>'
+            + "".join(f'<div class="kv"><span>{_esc(p["symbol"])} sell by</span><b>{_day(p["forced_exit"])}</b></div>' for p in d["positions"][:5])
+            + '<p class="cap">Pace never lowers the evidence bar; thresholds change only by owner decision.</p></section>')
 
 
 def _head(title, sub, chips="") -> str:
@@ -287,6 +367,44 @@ def _head(title, sub, chips="") -> str:
 
 def _status_chip(d) -> str:
     return _chip("Halted", "down") if d["halted"] else _chip("&#9679; Running", "up")
+
+
+def _finding(d) -> str:
+    ps = d["positions"]
+    if not ps:
+        return f'The book is flat, all cash. {d["n_closed"]} of {TARGET} trades completed.'
+    nxt = min(p["forced_exit"] for p in ps)
+    return f'{len(ps)} open, {d["n_closed"]} of {TARGET} trades completed. Next forced exit: {_day(nxt)}.'
+
+
+def _notes(d, pilot: Pilot) -> str:
+    out = []
+    cap = pilot.sizing.max_new_entries_per_day
+    rps = d["required_per_session"]
+    if rps and d["need"] and rps > cap:
+        out.append(("The target needs more entries than the cap allows",
+                    f'{d["need"]} more trades in {d["entry_sessions_left"]} entry sessions is {rps:.1f} a session; the cap is {cap}. '
+                    "The system will not lower the evidence bar to close that gap."))
+    ps = d["positions"]
+    if ps:
+        due = sorted({p["forced_exit"] for p in ps})
+        names = ", ".join(_esc(p["symbol"]) for p in ps)
+        out.append(("Exits due", f'{names}: sold by {", ".join(_day(x) for x in due)} at the latest; no new entries on Fri 18 Dec.'))
+        out.append(("Size against the cap", f'Largest position {d["largest_pct"]:.2f}% of NAV; the cap is 10% and the system aims for {pilot.sizing.target_position_pct:g}%.'))
+    rj = Counter(c for r in d["rejections"] for c in r["codes"])
+    if rj:
+        c, n = rj.most_common(1)[0]
+        out.append(("Most common gate rejection", f'{_esc(c)} ({n}). The gate refuses an order before it can reach the broker.'))
+    pf = logs.read("publisher_filter")
+    if pf:
+        last = pf[-1]
+        total = last["kept"] + last["dropped"]
+        top = last.get("top_dropped") or {}
+        worst = ", ".join(f'{_esc(k)} ({v})' for k, v in list(top.items())[:3])
+        out.append(("News quality", f'Last run kept {last["kept"]} of {total} headlines from allow-listed publishers.' + (f' Most dropped: {worst}.' if worst else "")))
+    if not out:
+        out.append(("Nothing to flag", "The logs show no pace, exit or gate issue right now."))
+    return "".join(f'<div class="nt"><b>{t}</b><span>{x}</span></div>' for t, x in out)
 
 
 def karthik(d: dict, pilot: Pilot) -> str:
@@ -305,32 +423,31 @@ def karthik(d: dict, pilot: Pilot) -> str:
            for r in d["rejections"][-8:][::-1]]
     conds = [f'<li><span>v{c["version"]} &middot; {_esc(c["ts"][:16].replace("T", " "))}</span><span class="mut">{_esc("; ".join(c.get("notes", [])) or "n/a")}</span></li>' for c in d["conditions"]]
     ic = d["inbox_counts"]
-    pace = (f'<div class="kv"><span>Trades still needed</span><b>{d["need"]}</b></div><div class="kv"><span>Entry sessions left</span><b>{d["entry_sessions_left"]}</b></div>'
-            f'<div class="kv"><span>Needed per session</span><b>{_f(d["required_per_session"])}</b></div>')
-    sub = f'Karthik &middot; every trade, the reason, and the cost &middot; updated {_when(d["asof"])}'
-    return (_head("Desk view", sub, _status_chip(d))
-            + '<div class="grid g2">' + _hero(d, "Portfolio value", _chart(d["nav_series"]))
-            + f'<div class="card"><span class="lab">Pilot progress</span>{_ring(d["n_closed"], TARGET)}'
-              f'<p class="sub" style="text-align:center;margin:0 0 6px">completed trades &middot; {d["n_open"]} open</p>{pace}'
-              '<p class="cap">Pace never lowers the evidence bar; thresholds change only by owner decision.</p></div></div>'
-            + _tiles([("Cash", f"{cash_pct:.1f}%", "", "reserve 10%"), ("Day change", _f(d["day_change_pct"], "{:+.2f}%"), _cls(d["day_change_pct"]), ""),
-                      ("Largest position", f'{d["largest_pct"]:.2f}%', "", "cap 10%"), ("Win rate", _f(d["win_rate"], "{}%"), "", "closed trades"),
-                      ("LLM cost today", "$" + _f(cost["usd"] if cost else 0, "{:.4f}"), "", "infra $0")])
-            + f'<div class="card"><div class="ch"><h2>Holdings</h2>{_chip(str(d["n_open"]) + " open", "grey")}</div>{_holdings(d, avg)}'
-              f'<div style="margin-top:14px">{_alloc(d["positions"], cash_pct)}</div></div>'
-            + f'<div class="ch" style="margin:26px 0 0"><h2>Why we bought</h2>{_chip(str(len(d["entries"])) + " trades", "grey")}</div>{_deal_cards(d)}'
-            + '<div class="grid g2e">'
-              f'<div class="card"><div class="ch"><h2>Gate rejections</h2></div>{_ul(rej, "Nothing rejected.")}'
-              '<p class="cap">Orders the deterministic risk gate refused, with the reason code.</p></div>'
-              f'<div class="card"><div class="ch"><h2>Conditions timeline</h2></div>{_ul(conds, "Defaults in force.")}'
+    strip = _strip(d)
+    sub = f'{_finding(d)} Updated {_when(d["asof"])}.'
+    return (_head("Desk view", sub, _status_chip(d)) + '<div class="page">'
+            + '<div class="g g2">' + _hero(d, "Portfolio", _chart(d["nav_series"]) + strip) + _progress(d) + "</div>"
+            + f'<section class="card"><div class="ch"><h2>Holdings</h2>{_chip(str(d["n_open"]) + " open", "grey")}</div>{_holdings(d, avg)}'
+              f'<div class="sub2">Allocation</div>{_alloc(d["positions"], cash_pct)}'
+              '<p class="cap">Each stock is capped at 10% of NAV; cash never goes below the reserve.</p></section>'
+            + f'<section class="card"><div class="ch"><h2>Desk notes</h2>{_chip("computed from the logs", "grey")}</div><div class="nts">{_notes(d, pilot)}</div></section>'
+            + f'<div><div class="ch"><h2>Why we bought</h2>{_chip(str(len(d["entries"])) + " trades", "grey")}</div>{_deal_cards(d)}</div>'
+            + '<div class="g ge">'
+              f'<section class="card"><div class="ch"><h2>Gate rejections</h2></div>{_ul(rej, "Nothing rejected.")}'
+              f'<div class="kv"><span>Rejections logged</span><b>{len(logs.read("rejections"))}</b></div>'
+              f'<div class="kv"><span>Most common reason</span><b>{_esc(Counter(c for r in logs.read("rejections") for c in r["codes"]).most_common(1)[0][0]) if logs.read("rejections") else "n/a"}</b></div>'
+              '<p class="cap">Orders the deterministic risk gate refused, with the reason code.</p></section>'
+              f'<section class="card"><div class="ch"><h2>Conditions timeline</h2></div>{_ul(conds, "Defaults in force.")}'
               f'<div class="kv"><span>Emails applied</span><b>{ic["applied"]}</b></div><div class="kv"><span>Ignored (unverified)</span><b>{ic["ignored"]}</b></div>'
-              f'<div class="kv"><span>No change</span><b>{ic["no_change"]}</b></div></div></div>'
+              f'<div class="kv"><span>No change</span><b>{ic["no_change"]}</b></div></section></div>'
             + '<details class="card"><summary>Source registry and learned trust</summary><div class="in"><div class="wrap" tabindex="0" role="region" aria-label="Source registry">'
               '<table><caption class="sr">Source registry</caption><thead><tr><th scope="col">Source</th><th scope="col">Tier</th><th scope="col">Status</th>'
               f'<th scope="col" class="r">Prior</th><th scope="col" class="r">Trust now</th></tr></thead><tbody>{src}</tbody></table></div>'
-              '<p class="cap">Trust starts at a prior and moves with each closed trade the source led to.</p></div></details>'
+              '<p class="cap">Trust starts at a prior and moves with each closed trade the source led to. A source that keeps leading it wrong is muted.</p></div></details>'
             + f'<details class="card"><summary>System health and cost</summary><div class="in">{_ul(health, "No runs yet.")}'
-              f'<div class="kv"><span>LLM cost, total</span><b>${d["cost_total"]:.4f}</b></div><div class="kv"><span>Infrastructure</span><b>$0 (free tiers)</b></div></div></details>')
+              f'<div class="kv"><span>LLM cost today</span><b>${_f(cost["usd"] if cost else 0, "{:.4f}")}</b></div>'
+              f'<div class="kv"><span>LLM cost, total</span><b>${d["cost_total"]:.4f}</b></div><div class="kv"><span>Infrastructure</span><b>$0 (free tiers)</b></div></div></details>'
+            + "</div>")
 
 
 def family(d: dict, fam: dict, fams: list) -> str:
@@ -342,16 +459,18 @@ def family(d: dict, fam: dict, fams: list) -> str:
     chips = "".join(f'<a class="chip {"" if f["id"] == fam["id"] else "grey"}" href="../{f["id"]}/"'
                     f'{" aria-current=page" if f["id"] == fam["id"] else ""}>{_esc(f["name"].replace("Family ", ""))}</a>' for f in fams)
     sub = f'Fictional family &middot; share of the pilot: {fam["share"]:g}%. Figures are this family\'s pro-rata share of the paper account.'
-    return (f'<div class="fams" role="navigation" aria-label="Switch family">{chips}</div>'
-            + _head(_esc(fam["name"]), sub, _status_chip(d))
-            + '<div class="grid g2"><div class="card"><span class="lab">Your value today</span>'
-              f'<div class="big">${d["nav"] * sh:,.2f}</div><div class="row">{_pill(d["total_ret_pct"])}<span class="{_cls(pnl)}"><b>{_usd(pnl)}</b> profit or loss since start</span></div>'
-              f'{_chart(d["nav_series"])}</div>'
-              f'<div class="card"><span class="lab">Your share</span><div class="big">{fam["share"]:g}%</div>'
+    return (_head(_esc(fam["name"]), sub, _status_chip(d))
+            + f'<details class="fampick"><summary>Switch family</summary><nav class="chips" aria-label="Switch family">{chips}</nav></details><div class="page">'
+            + '<div class="g g2"><section class="card"><div class="ch"><h2>Your value today</h2></div>'
+              f'<div class="fig">${d["nav"] * sh:,.2f}</div><div class="row">{_pill(d["total_ret_pct"])}<span class="{_cls(pnl)}"><b>{_usd(pnl)}</b> profit or loss since start</span></div>'
+              f'{_chart(d["nav_series"])}'
+              + _kpis([("Your share", f'{fam["share"]:g}%', "", "of the pilot"), ("Pilot return", _f(d["total_ret_pct"], "{:+.2f}%"), _cls(d["total_ret_pct"]), "since start"),
+                       ("Open positions", str(d["n_open"]), "", "right now"), ("Trades finished", str(d["n_closed"]), "", f"of {TARGET} target")]) + '</section>'
+              f'<section class="card"><div class="ch"><h2>Your share</h2></div><div class="fig">{fam["share"]:g}%</div>'
               f'<div class="kv"><span>Pilot return</span><b class="{_cls(d["total_ret_pct"])}">{_f(d["total_ret_pct"], "{:+.2f}%")}</b></div>'
-              f'<div class="kv"><span>Trades finished</span><b>{d["n_closed"]}</b></div><div class="kv"><span>Positions open</span><b>{d["n_open"]}</b></div></div></div>'
-            + f'<div class="card"><div class="ch"><h2>What we hold now (your share)</h2></div>{_ul(rows, "Nothing: the pilot is in cash.")}</div>'
-            + f'<div class="card"><div class="ch"><h2>Finished trades</h2></div>{_ul(trades, "No finished trades yet.")}</div>')
+              f'<div class="kv"><span>Trades finished</span><b>{d["n_closed"]}</b></div><div class="kv"><span>Positions open</span><b>{d["n_open"]}</b></div>'
+              f'<div class="sub2">What we hold now (your share)</div>{_ul(rows, "Nothing: the pilot is in cash.")}</section></div>'
+            + f'<section class="card"><div class="ch"><h2>Finished trades</h2></div>{_ul(trades, "No finished trades yet.")}</section></div>')
 
 
 def _radar(d: dict, pilot: Pilot) -> str:
@@ -379,20 +498,20 @@ def _radar(d: dict, pilot: Pilot) -> str:
     bought = sum(1 for r in rows if r["decision"] == "BUY" and any(e["symbol"] == r["symbol"] and e["date"] == run[:10] for e in ents)) if rows else 0
     blocked = sum(1 for r in rows if r["decision"] == "BUY" and (r["symbol"], run) in rej) if rows else 0
     steps = ('<div class="steps">'
-             f'<div class="step"><span class="lab">1 &middot; Read</span><b>{len(its):,}</b><small>headlines from {len(by_src)} sources, last 24h</small></div>'
-             f'<div class="step"><span class="lab">2 &middot; Shortlist</span><b>{short}</b><small>stocks with fresh news</small></div>'
-             f'<div class="step"><span class="lab">3 &middot; Judge</span><b>{nb} buy</b><small>{ns} skipped &middot; {ne} exit signals</small></div>'
-             f'<div class="step"><span class="lab">4 &middot; Risk gate</span><b>{bought} bought</b><small>{blocked} blocked by the rules</small></div></div>')
+             f'<div class="step"><span class="lab">Read</span><b>{len(its):,}</b><small>headlines from {len(by_src)} sources, last 24h</small></div>'
+             f'<div class="step"><span class="lab">Shortlist</span><b>{short}</b><small>stocks with fresh news</small></div>'
+             f'<div class="step"><span class="lab">Judge</span><b>{nb} buy</b><small>{ns} skipped &middot; {ne} exit signals</small></div>'
+             f'<div class="step"><span class="lab">Risk gate</span><b>{bought} bought</b><small>{blocked} blocked by the rules</small></div></div>')
     top = max(by_src.values(), default=1)
-    bars = "".join(f'<div class="srcbar"><span>{_esc(k)}</span>{_bar(v / top * 100)}<span>{v:,}</span></div>' for k, v in by_src.most_common())
+    bars = "".join(f'<div class="srcbar"><span>{_esc(k)}</span>{_bar(v / top * 100, "hue")}<span>{v:,}</span></div>' for k, v in by_src.most_common())
     if rows:
         body = "".join(f'<li><span class="sym">{_av(r["symbol"])}<span>{_esc(r["symbol"])}<small>{_esc(r["event_type"])} &middot; priced-in risk {_esc(r["priced_in_risk"])}</small></span></span>'
-                       f'<span style="flex:1;min-width:0;padding:0 8px">{_bar(r["confidence"] * 100)}<small class="mut">{_esc(r["reason"])}</small></span>{outcome(r)}</li>' for r in rows)
+                       f'<span style="flex:1;min-width:0;padding:0 8px"><div class="wt">{_bar(r["confidence"] * 100, "hue")}<small>{_esc(r["reason"])}</small></div></span>{outcome(r)}</li>' for r in rows)
         hot = f'<div class="sub2">The shortlist, hottest first <span class="mut">(run {_esc(run)})</span></div><ul class="list">{body}</ul>'
     else:
         last = ents[-1]["date"] if ents else None
         nb_, nr_ = sum(1 for e in ents if e["date"] == last), len(rej)
-        hot = (f'<p class="empty">Per-stock judgments are recorded from the next run onward. Latest recorded activity: '
+        hot = (f'<p class="empty" style="margin-top:24px">Per-stock judgments are recorded from the next run onward. Latest recorded activity: '
                f'{nb_} bought{f" on {_esc(last)}" if last else ""}, {nr_} blocked by the risk gate.</p>')
     pick = next((r["symbol"] for r in rows if r["decision"] == "BUY"), None) or (ents[-1]["symbol"] if ents else None)
     cap, tgt, nav = 10, pilot.sizing.target_position_pct, d["nav"]
@@ -401,8 +520,8 @@ def _radar(d: dict, pilot: Pilot) -> str:
         allin = (f'<div class="allin"><b>Why not put everything on the hottest idea?</b><br>All-in on {_esc(pick)} would be ${nav:,.0f} in one stock. '
                  f'The rules cap one stock at {cap}% (${nav * cap / 100:,.0f}) and the system targets {tgt:g}% (${nav * tgt / 100:,.0f}). '
                  f'If {_esc(pick)} then fell 10%, all-in loses ${nav * 0.1:,.0f}; under the cap the loss is at most ${nav * cap / 1000:,.0f}.</div>')
-    return (f'<div class="card"><div class="ch"><h2>Today&rsquo;s radar</h2>{_chip("how the system reads and decides", "grey")}</div>{steps}{hot}'
-            f'<div class="sub2">Headlines read, by source</div>{bars or "<p class=empty>No headlines yet.</p>"}{allin}</div>')
+    return (f'<section class="card"><div class="ch"><h2>Today&rsquo;s radar</h2>{_chip("how the system reads and decides", "grey")}</div>{steps}{hot}'
+            f'<div class="sub2">Headlines read, by source</div>{bars or "<p class=empty>No headlines yet.</p>"}{allin}</section>')
 
 
 def anand(d: dict, pilot: Pilot) -> str:
@@ -419,44 +538,95 @@ def anand(d: dict, pilot: Pilot) -> str:
               ("No margin used" if margin_ok else "CASH WENT NEGATIVE", "Cash never goes below zero.", None, margin_ok),
               ("Long-only", "No short selling.", None, True)]
     ok_all = all(c[3] for c in checks)
-    rule = "".join(f'<div class="chk"><span class="ic{"" if ok else " bad"}" aria-hidden="true">{"&#10003;" if ok else "!"}</span>'
-                   f'<div class="bd"><b>{_esc(t)}</b><span class="mut">{_esc(s)}</span>{_bar(b) if b is not None else ""}</div></div>' for t, s, b, ok in checks)
-    sub = f'Anand &middot; how the pilot is doing, and whether it follows the rules &middot; updated {_when(d["asof"])}'
-    return (_head("One screen", sub, _status_chip(d))
-            + '<div class="grid g2">' + _hero(d, "Equity", _chart(d["nav_series"]))
-            + f'<div class="card"><span class="lab">Trades</span>{_ring(d["n_closed"], TARGET)}'
-              f'<p class="sub" style="text-align:center;margin:0 0 6px">{d["n_closed"]} of {TARGET} completed &middot; {d["n_open"]} open</p>'
-              f'<div class="kv"><span>Win rate</span><b>{_f(d["win_rate"], "{}%")}</b></div><div class="kv"><span>Largest position</span><b>{big:.2f}% NAV</b></div></div></div>'
+    rule = "".join(f'<div class="chk"><span class="ic{"" if ok else " bad"}" aria-hidden="true">{CHECK if ok else "!"}</span>'
+                   f'<div class="bd"><b>{_esc(t)}</b><span>{_esc(s)}</span>{_bar(b) if b is not None else ""}</div></div>' for t, s, b, ok in checks)
+    sub = ("Every rule is met so far. " if ok_all else "A rule needs a look. ") + f'{_finding(d)} Updated {_when(d["asof"])}.'
+    return (_head("Summary", sub, _status_chip(d)) + '<div class="page"><div class="g g2">' + _hero(d, "Equity", _chart(d["nav_series"]) + _strip(d))
+            + f'<section class="card"><div class="ch"><h2>Trades</h2></div>{_ring(d["n_closed"], TARGET)}'
+              f'<p class="lab" style="text-align:center;margin:0 0 10px">{d["n_closed"]} of {TARGET} completed &middot; {d["n_open"]} open</p>'
+              f'<div class="kv"><span>Win rate</span><b>{_f(d["win_rate"], "{}%")}</b></div><div class="kv"><span>Largest position</span><b>{big:.2f}% NAV</b></div>'
+              + f'<div class="kv"><span>Trades still needed</span><b>{d["need"]}</b></div><div class="kv"><span>Entry sessions left</span><b>{d["entry_sessions_left"]}</b></div>'
+              + "".join(f'<div class="kv"><span>{_esc(p["symbol"])} sell by</span><b>{_day(p["forced_exit"])}</b></div>' for p in d["positions"][:5]) + '</section></div>'
             + _radar(d, pilot)
-            + f'<div class="card"><div class="ch"><h2>Rule compliance</h2>{_chip("All rules met" if ok_all else "Check rules", "up" if ok_all else "down")}</div>{rule}</div>'
-            + f'<div class="card"><div class="ch"><h2>Today</h2></div><p style="margin:0">{_esc(status)}</p></div>')
+            + f'<section class="card"><div class="ch"><h2>Rule compliance</h2>{_chip("All rules met" if ok_all else "Check rules", "up" if ok_all else "down")}</div>{rule}'
+              f'<div class="kv"><span>Latest job</span><b>{_esc(status)}</b></div></section></div>')
+
+
+JOBS = [("report", "Daily report to the desk"), ("open", "Open run: read, judge, place orders"), ("midday", "Midday run"),
+        ("exit", "Exit run: sell what is due"), ("mark", "Mark the books")]
+
+
+def verify(d: dict, pilot: Pilot) -> str:
+    ic = d["inbox_counts"]
+    ir, ms = logs.read("inbox_runs"), logs.read("mail_sent")
+    v = d["conditions"][-1]["version"] if d["conditions"] else None
+    coid = {o["order_id"]: o.get("client_order_id", "") for o in logs.read("orders") if o.get("order_id")}
+    fills = sorted(logs.read("fills"), key=lambda r: r["ts"], reverse=True)
+    rows = "".join(f'<tr><td>{_esc(f["ts"][5:16].replace("T", " "))} UTC</td><th scope="row">{_esc(f["symbol"])}</th><td>{_esc(f["side"])}</td>'
+                   f'<td class="r">{f["qty"]:.4f}</td><td class="r">${f["price"]:,.2f}</td><td class="mono">{_esc(coid.get(f.get("order_id"), "n/a"))}</td></tr>' for f in fills[:25])
+    trades = (f'<div class="wrap" tabindex="0" role="region" aria-label="Fills"><table><caption class="sr">Fills</caption><thead><tr><th scope="col">When</th>'
+              f'<th scope="col">Stock</th><th scope="col">Side</th><th scope="col" class="r">Quantity</th><th scope="col" class="r">Price</th><th scope="col">Client order id</th></tr></thead>'
+              f'<tbody>{rows}</tbody></table></div>') if fills else '<p class="empty">No orders yet.</p>'
+    files = [(n, len(logs.read(n))) for n in ("entries", "orders", "fills", "nav", "rejections", "trust", "conditions", "decisions") if (logs.data_dir() / f"{n}.jsonl").exists()]
+    raw = "".join(f'<a class="src" href="{RAW}{n}.jsonl" target="_blank" rel="noopener noreferrer">{n}.jsonl &middot; {c} rows<span class="sr"> (opens in new tab)</span></a>' for n, c in files)
+    health = d["health"]
+    sched = "".join(f'<tr><th scope="row">{_esc(label)}</th><td>{_ist(j)} IST</td><td>{trigger.SCHEDULE[j][1]:02d}:{trigger.SCHEDULE[j][0]:02d} UTC</td>'
+                    f'<td>{_chip(_esc(health[j]["last"]["status"]), "up" if health[j]["last"]["status"] in ("ok", "skipped") else "down") if j in health else _chip("not yet", "grey")}</td></tr>' for j, label in JOBS)
+    sched += f'<tr><th scope="row">Inbox check, every hour</th><td>every hour</td><td>:07 past, 24/7</td><td>{_chip("ok", "up") if ir else _chip("not yet", "grey")}</td></tr>'
+    return (_head("Test the system", "Everything a reviewer can check from outside: the email path, the trades against the broker, and the raw logs.", _status_chip(d)) + '<div class="page">'
+            + '<div class="g ge"><section class="card"><div class="ch"><h2>Email it as Karthik</h2></div><ol class="steps2">'
+              '<li><div><b>Send a condition change</b><span>From the squad address to the system&rsquo;s sending address (it is in the submission form), for example &ldquo;Set the maximum position size to 6%&rdquo;.</span></div></li>'
+              '<li><div><b>Wait for the next inbox check</b><span>It runs every hour at 7 minutes past. Only mail from the squad address that passes DKIM or DMARC is acted on; everything else is logged and ignored.</span></div></li>'
+              '<li><div><b>See it here</b><span>The change appears under Conditions timeline on the Desk view, and a reply goes to the squad address.</span></div></li></ol></section>'
+              f'<section class="card"><div class="ch"><h2>Mail status</h2></div>'
+              f'<div class="kv"><span>Last inbox check</span><b>{_esc(_when(ir[-1]["ts"])) if ir else "not yet"}</b></div>'
+              f'<div class="kv"><span>Emails applied</span><b>{ic["applied"]}</b></div><div class="kv"><span>Ignored (unverified)</span><b>{ic["ignored"]}</b></div>'
+              f'<div class="kv"><span>Conditions version</span><b>{f"v{v}" if v else "defaults"}</b></div>'
+              f'<div class="kv"><span>Last report sent</span><b>{_esc(_when(ms[-1]["ts"])) if ms else "not yet"}</b></div>'
+              f'<p class="cap">The report goes out at {_ist("report")} IST on weekdays, to the squad address only.</p></section></div>'
+            + f'<section class="card"><div class="ch"><h2>Check the trades against the broker</h2>{_chip("paper account", "grey")}</div>{trades}'
+              '<p class="cap">Match each client order id to an order in the Alpaca paper account.</p></section>'
+            + f'<section class="card"><div class="ch"><h2>Schedule</h2></div><div class="wrap" tabindex="0" role="region" aria-label="Schedule"><table><caption class="sr">Schedule</caption><thead><tr>'
+              f'<th scope="col">Job</th><th scope="col">IST</th><th scope="col">UTC</th><th scope="col">Last run</th></tr></thead><tbody>{sched}</tbody></table></div></section>'
+            + f'<section class="card"><div class="ch"><h2>Raw logs</h2>{_chip("public repo", "grey")}</div>' + (f'<div class="pills">{raw}</div>' if raw else '<p class="empty">No logs yet.</p>')
+            + '<p class="cap">Append-only JSON lines, committed by every run. Secrets are scanned out before publishing.</p></section></div>')
+
+
+def _fam_index(d, fams) -> str:
+    tiles = "".join(f'<a class="card tilelink" href="{f["id"]}/"><div class="sym">{_av(f["name"].replace("Family ", ""))}'
+                    f'<span><h3>{_esc(f["name"])}</h3><small>{f["share"]:g}% of the pilot</small></span></div>'
+                    f'<div style="margin-top:16px">{_bar(f["share"] * 5)}</div></a>' for f in fams)
+    return (_head("Families", "The 14 fictional client families. Each page shows that family&rsquo;s share of the paper account.", _status_chip(d))
+            + f'<div class="g gc">{tiles}</div>')
 
 
 def _index(d, fams) -> str:
-    tiles = "".join(f'<a class="card tilelink" href="family/{f["id"]}/"><div class="sym">{_av(f["name"].replace("Family ", ""))}'
-                    f'<span><h3>{_esc(f["name"])}</h3><small>{f["share"]:g}% of the pilot</small></span></div>'
-                    f'<div style="margin-top:12px">{_bar(f["share"] * 5)}</div></a>' for f in fams)
-    return ('<div class="card intro"><h1>Anchorline Autopilot pilot</h1><p>An autonomous, news-driven US equity pilot on a paper account. '
-            'Every position comes from one cited news event, is sold within 3 trading days, and the full reasoning is on record.</p></div>'
-            + _tiles([("Portfolio value", "$" + _f(d["nav"]), "", ""), ("Return", _f(d["total_ret_pct"], "{:+.2f}%"), _cls(d["total_ret_pct"]), ""),
-                      ("Completed", f"{d['n_closed']} of {TARGET}", "", ""), ("Open positions", str(d["n_open"]), "", "")])
-            + '<div class="grid g2e"><a class="card tilelink" href="karthik/"><span class="lab">For Karthik</span><h2 style="margin-top:6px">Desk view</h2>'
-              '<p class="sub">Every trade with the reason, the quote, the source link and the cost.</p></a>'
-              '<a class="card tilelink" href="anand/"><span class="lab">For Anand</span><h2 style="margin-top:6px">One screen</h2>'
-              '<p class="sub">Returns, trades, and proof that the rules are followed.</p></a></div>'
-            + f'<div class="ch" id="families" style="margin:26px 0 0"><h2>Client families</h2>{_chip("14 fictional families", "grey")}</div><div class="grid g3">{tiles}</div>')
+    cards = "".join(f'<a class="card tilelink" href="{h}"><h2>{t}</h2><p class="sub" style="font-size:14px">{s}</p><div class="vl"><span>Open</span><span aria-hidden="true">&#8594;</span></div></a>'
+                    for h, t, s in [("karthik/", "Desk view", "For Karthik: every trade with the reason, the quote, the source link and the cost."),
+                                    ("anand/", "Summary", "For Anand: returns, trades, and proof that the rules are followed."),
+                                    ("family/", "Families", "The 14 client families and each one&rsquo;s share of the account."),
+                                    ("verify/", "Test the system", "Email it as Karthik, check trades against the broker, read the logs.")])
+    avg = _costs(logs.read("fills"))
+    return (_head("Overview", f'An autonomous, news-driven US equity pilot on a paper account. {_finding(d)}', _status_chip(d)) + '<div class="page">'
+            + '<div class="g g2">' + _hero(d, "Portfolio", _chart(d["nav_series"]) + _strip(d)) + _progress(d) + "</div>"
+            + f'<section class="card"><div class="ch"><h2>Holdings</h2>{_chip(str(d["n_open"]) + " open", "grey")}</div>{_holdings(d, avg)}</section>'
+            + f'<div class="g g4">{cards}</div></div>')
 
 
 def build(pilot: Pilot, out: str | Path = "site", now: datetime | None = None) -> Path:
     d, fams, out = report.gather(pilot, now), report.load_families(), Path(out)
     pages = {"index.html": ("Overview", "", "home", _index(d, fams)),
-             "karthik/index.html": ("Karthik", "../", "karthik", karthik(d, pilot)), "anand/index.html": ("Anand", "../", "anand", anand(d, pilot))}
+             "karthik/index.html": ("Desk view", "../", "karthik", karthik(d, pilot)), "anand/index.html": ("Summary", "../", "anand", anand(d, pilot)),
+             "family/index.html": ("Families", "../", "family", _fam_index(d, fams)), "verify/index.html": ("Test the system", "../", "verify", verify(d, pilot))}
     for f in fams:
         pages[f"family/{f['id']}/index.html"] = (f["name"], "../../", "family", family(d, f, fams))
     for rel, (title, root, active, body) in pages.items():
+        nav = "".join(f'<a href="{root}{h}"{" aria-current=page" if k == active else ""}>{ICONS[k]}{lbl}</a>'
+                      for k, h, lbl in [("home", "", "Overview"), ("karthik", "karthik/", "Desk view"), ("anand", "anand/", "Summary"),
+                                        ("family", "family/", "Families"), ("verify", "verify/", "Test the system")])
         p = out / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(BASE.render(title=title, root=root, active=active, body=body, d=d, fam1=fams[0]["id"], logo=LOGO, when=_when(d["asof"])))
+        p.write_text(BASE.render(title=title, root=root, body=body, d=d, mark=MARK, nav=nav, status=_status_chip(d), when=_when(d["asof"])))
     (out / "assets").mkdir(exist_ok=True)
     (out / "assets/style.css").write_text(CSS)
     return out
