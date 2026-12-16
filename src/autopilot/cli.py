@@ -165,7 +165,15 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if argv[:1] == ["scan"]:
         return scan_cmd(argv[1:])
+    if argv[:1] == ["check"]:
+        from . import check
+        print("\n".join(check.lines()))
+        return 0
+    if argv[:1] == ["review"]:
+        from . import review
+        print(review.write(config.load_pilot()))
+        return 0
     if argv[:1] == ["site"]:
         return site_cmd(argv[1] if len(argv) > 1 else "site")
-    print("usage: python -m autopilot dry-run | news [n] | run <open|midday|exit|mark|report|inbox|linkcheck> [--live] | inbox [x.eml ...] [--send] | report [--send] | site [dir] | scan [dir ...]")
+    print("usage: python -m autopilot dry-run | news [n] | run <open|midday|exit|mark|report|inbox|linkcheck> [--live] | inbox [x.eml ...] [--send] | report [--send] | site [dir] | scan [dir ...] | check | review")
     return 2
