@@ -78,3 +78,18 @@ EDGAR feed (needs UA), Alpaca news and latency, Alpaca paper-order behaviour, Ge
 - 2026-12-15 18:50Z, S6 eval found: the conditions prompt names no field list, so the model invented field names and every email would have been a silent no-op. Fix: `inbox._fields_note()` appends the field names from `limits.yaml` to the system prompt in code (prompt file stays verbatim). Also: list values sent as a JSON string or "A, B" are now accepted; the report_time_ist note no longer claims the schedule moved (it is fixed at 19:00 IST). Eval: `evals/conditions_cases.json`, 12 cases against `gemini-3.1-flash-lite`, 12/12 (first run 5/12 before the fix, 11/12 after the field list). Run: `uv run python evals/run_conditions.py`.
 - 2026-12-15, S5 check: 3 live paper buys (ORCL, PFE, TSLA) match Alpaca order history exactly (ids, qty, price); no broker order missing from our log; rerun of `open` submitted nothing. Account is not flat yet: positions are held to the Thursday and Friday exits.
 - 2026-12-15T18:51Z, S7 phone check found: the public pages showed NAV $100,000.00 and "Open 0" while the account held 3 positions, because NAV and open positions are read only from the `nav` log, which only the `mark` job wrote and `mark` had not run. Fix: `runner.snapshot_nav` now also runs at the end of every order job (open, midday, exit), guarded so a failure only marks the run degraded. Phone view (375 px): no sideways overflow, smallest text 12 px; tables scroll inside their own box.
+- 2026-12-15 ~19:30Z, found: 13 of 14 public commits carried the owner's school email in author/committer (global git config). Fix: repo-local noreply identity, history rewritten and force-pushed. Not fixed: GitHub still serves the old SHAs; owner chose to leave it.
+- 2026-12-16 04:10Z, found: `worker/wrangler.toml` had no `GITHUB_REPO`, so every dispatch would have called `repos/undefined/...`. Fix: `trigger.worker_files()` sets it and `workers_dev = false` (commit 3c1bf40). Cron schedules also needed a workers.dev subdomain on the account; registered a neutral one, then redeployed with 5 crons.
+- 2026-12-16 04:20Z, added the W daily check (`python -m autopilot check`) and the R generator (`python -m autopilot review`), commit fcc8bf6. Read-only; no trading behaviour changed.
+
+## Pre-mortem status, 2026-12-16 04:25Z (evidence only; [x] = observed working, [~] = partly, [ ] = not shown)
+1. Dead link [~]: buy-time check and daily linkcheck exist; the 3 live trade links return 200 signed out. PFE link is a Google News redirect, content match not opened by hand.
+2. Bad key or non-paper account [x]: dry-run read the pinned paper account; tests cover a non-paper account exiting.
+3. Missed cron [ ]: Worker deployed with 5 crons and GH_TOKEN set, but no Worker dispatch observed yet. GitHub's own schedule has not fired once since it was armed (~7 h).
+4. Provider outage [x]: `gemini-3.5-flash` ran out 4 attempts live and the fallback answered, in the eval and in a dry run.
+5. All-SKIP model [~]: eval 6/6 on fixtures and live cases; the documented fallback is NOT built, by design pending owner decision.
+6. Secret leak [~]: key audit clean in files, history and logs; scan runs in the workflow. Not clean: owner email in old commit headers (see fix log) and partial keys in session screenshots on this machine.
+7. Stale dashboard [ ]: NAV snapshot fix is pushed but no cloud run has rebuilt the site since.
+8. Bounced email [ ]: no bot mailbox or REPORT_TO secrets exist; send path never run.
+9. Window-rule breach [~]: gate and golden tests pass for every entry day; no live exit has run yet. Positions opened 15 Dec are day 1 on 16 Dec.
+10. Mailbox confusion [ ]: unresolved, no mailbox chosen.
