@@ -77,6 +77,16 @@ def test_scan_flags_secret_email_and_key_shapes(tmp_path, monkeypatch):
     assert "a.jsonl: secret value" in hits and "b.html: email address" in hits and "c.json: key-shaped" in hits
 
 
+def test_scan_ignores_emails_in_unpublished_news_cache(tmp_path):
+    # 16 Dec 17:03 UTC: an article quoting an address in data/items.jsonl blocked the data commit and lost a BAC order's records
+    d = tmp_path / "pub"
+    d.mkdir()
+    (d / "items.jsonl").write_text('{"text": "write to investors@bigbank.test"}')
+    assert scan.scan([str(d)], tracked=False) == []
+    (d / "judged.jsonl").write_text('{"text": "write to investors@bigbank.test"}')
+    assert "judged.jsonl: email address" in "\n".join(scan.scan([str(d)], tracked=False))
+
+
 def test_repo_itself_scans_clean():
     assert scan.scan([], tracked=True) == []
 
