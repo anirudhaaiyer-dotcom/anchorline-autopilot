@@ -4,3 +4,4 @@
 {"ts": "2026-12-16T14:42:02.170802+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=ADBE+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-16T14:42:09.877092+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=TXN+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-16T14:42:50.118389+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=ABT+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-17T17:04:22.293693+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=MS+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
