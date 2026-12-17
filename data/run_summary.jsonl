@@ -62,3 +62,4 @@
 {"ts": "2026-12-17T20:07:43.186117+00:00", "run_id": "2026-12-17-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 20}"}
 {"ts": "2026-12-17T20:31:31.270688+00:00", "run_id": "2026-12-17-exit", "job": "exit", "status": "ok", "errors": [], "buys": [], "sells": [{"symbol": "ORCL", "qty": 37.812696941, "reason": "planned_exit"}, {"symbol": "TSLA", "qty": 11.031829736, "reason": "planned_exit"}], "rejections": [], "note": "no trade: no new news to judge"}
 {"ts": "2026-12-17T21:07:44.710465+00:00", "run_id": "2026-12-17-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 19, 'ignored': 1}"}
+{"ts": "2026-12-17T21:31:03.622336+00:00", "run_id": "2026-12-17-mark", "job": "mark", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "", "trades_closed": 3}
