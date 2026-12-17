@@ -199,3 +199,13 @@ def test_report_shows_only_last_sessions_rejections_and_never_the_inbox_count(wo
     _, text, html = report.render(report.gather(PILOT, DAY), "summary")
     assert "NEW: refused by the risk gate (low_volume)" in text and "OLD" not in text and "(2026-12-16)" in text
     assert "unverified senders" not in text and "unverified senders" not in html and "Emails not acted on" not in html
+
+
+def test_completed_trades_come_from_fills_not_from_the_mark_log(world):
+    # 17 Dec: PFE was sold on 16 Dec but the dashboard said "0 of 20 completed" because only `mark` wrote the trades log
+    from autopilot import logs, report
+    row = dict(symbol="PFE", qty=10.0, order_id="o", run_id="r", reason="r", url="https://x.test/a")
+    logs.log("fills", side="buy", price=10.0, date_et="2026-12-15", **row)
+    logs.log("fills", side="sell", price=9.0, date_et="2026-12-16", **row)
+    d = report.gather(PILOT, DAY)
+    assert d["n_closed"] == 1 and d["trades"][0]["symbol"] == "PFE" and d["trades"][0]["pnl_pct"] < 0

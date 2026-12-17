@@ -11,6 +11,7 @@ from jinja2 import Environment
 from . import logs, runtime
 from .config import Pilot
 from .risk.days import days_between
+from .trades import closed_trades
 
 TARGET_TRADES = 20
 ENV = Environment(autoescape=True, trim_blocks=True, lstrip_blocks=True)
@@ -35,7 +36,7 @@ def _age_h(ts: str, now: datetime) -> float:
 def gather(pilot: Pilot, now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     today = now.astimezone(runtime.ET).date()
-    nav_rows, trades, fills = logs.read("nav"), logs.read("trades"), logs.read("fills")
+    nav_rows, trades, fills = logs.read("nav"), closed_trades(), logs.read("fills")   # completed = round trips in the fills log, not the once-a-day mark job
     entries, rej = logs.read("entries"), logs.read("rejections")
     rej_date = max((r["run_id"][:10] for r in rej if r.get("run_id")), default=None)   # the last session that refused anything
     start = pilot.account.start_nav
