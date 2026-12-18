@@ -12,7 +12,9 @@ SCHEDULE = {
     "mark": (30, 21),     # 16:30 ET
     "inbox_pre_report": (15, 13),
 }
-INBOX_HOURLY = "7 * * * *"  # 24/7
+INBOX_HOURLY = "7 * * * *"  # 24/7, GitHub backup
+INBOX_MINUTES = (7, 22, 37, 52)   # Cloudflare polls the mailbox every 15 minutes, 24/7: Karthik's change lands within ~15 min
+INBOX_FAST = "7,22,37,52 * * * *"
 
 
 def cron(minute: int, hour: int | str) -> str:
@@ -46,7 +48,7 @@ REPO = "anirudhaaiyer-dotcom/anchorline-autopilot"
 def worker_files() -> dict[str, str]:
     """Generated so the Worker can never drift from this file."""
     import json
-    sched = {f"{m}:{h}": _job(n) for n, (m, h) in SCHEDULE.items()}
+    sched = {f"{m}:{h}": _job(n) for n, (m, h) in SCHEDULE.items()} | {"inbox_minutes": list(INBOX_MINUTES)}
     # workers_dev = false: cron-only Worker, no public workers.dev URL. GITHUB_REPO is a public repo name, not a secret.
     toml = ('name = "anchorline-autopilot-trigger"\nmain = "index.js"\ncompatibility_date = "2026-01-01"\nworkers_dev = false\n\n'
             f'[vars]\nGITHUB_REPO = "{REPO}"\n\n'
@@ -59,4 +61,4 @@ def cloudflare_crons() -> list[str]:
     by_minute: dict[int, list[int]] = {}
     for m, h in SCHEDULE.values():
         by_minute.setdefault(m, []).append(h)
-    return [cron(m, ",".join(map(str, sorted(hs)))) for m, hs in by_minute.items()] + [INBOX_HOURLY]
+    return [cron(m, ",".join(map(str, sorted(hs)))) for m, hs in by_minute.items()] + [INBOX_FAST]

@@ -45,6 +45,9 @@ def run(raw, out=CHANGE, mid="m1"):
 def test_good_mail_applies_and_acks_once():
     st, acks = run(mail())
     assert st == "applied" and len(acks) == 1 and "max_position_pct: set to 5" in acks[0][1]
+    subj, body = acks[0]
+    assert subj.startswith("Re: ") and "Re: Re:" not in subj and body.startswith("Dear Karthik,")
+    assert "received your email" in body and "version 1" in body and body.rstrip().endswith("Capital")
     assert logs.read("conditions")[-1]["max_position_pct"] == 5 and logs.read("conditions")[-1]["version"] == 1
 
 

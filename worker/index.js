@@ -26,7 +26,7 @@ export default {
     const jobs = new Set();
     const planned = schedule[`${d.getUTCMinutes()}:${d.getUTCHours()}`];
     if (planned) jobs.add(planned);
-    if (d.getUTCMinutes() === 7) jobs.add("inbox");   // hourly inbox, 24/7
+    if (schedule.inbox_minutes.includes(d.getUTCMinutes())) jobs.add("inbox");   // inbox every 15 minutes, 24/7
     for (const job of jobs) ctx.waitUntil(dispatch(env, job));
   },
   async fetch() {

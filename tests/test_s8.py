@@ -37,10 +37,16 @@ def test_worker_files_are_generated_from_trigger_py():
         assert (ROOT / path).read_text() == text
 
 
+def test_inbox_is_polled_every_15_minutes_and_the_worker_reads_the_same_minutes():
+    assert trigger.INBOX_FAST == f"{','.join(map(str, trigger.INBOX_MINUTES))} * * * *"
+    assert all(b - a == 15 for a, b in zip(trigger.INBOX_MINUTES, trigger.INBOX_MINUTES[1:]))
+    assert "schedule.inbox_minutes.includes(d.getUTCMinutes())" in (ROOT / "worker/index.js").read_text()
+
+
 def test_cloudflare_free_plan_and_weekday_names():
     crons = trigger.cloudflare_crons()
     assert len(crons) <= 5
-    assert all(c.endswith("MON-FRI") or c == "7 * * * *" for c in crons)
+    assert all(c.endswith("MON-FRI") or c == trigger.INBOX_FAST for c in crons)
     assert not any(re.search(r"\* \* [0-7](-[0-7])?$", c) for c in crons)      # numeric day-of-week is off by one on Cloudflare
 
 

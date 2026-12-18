@@ -173,6 +173,17 @@ def latest_conditions() -> dict:
     return {k: v for k, v in rows[-1].items() if k not in ("ts", "version", "source", "notes")} if rows else {}
 
 
+def ack_letter(subject: str, version: int, notes: list[str], now: datetime) -> tuple[str, str]:
+    """Formal confirmation of receipt to the squad address. Built in code from the applied notes, never by the model."""
+    base = re.sub(r"^\s*((re|fwd?):\s*)+", "", subject, flags=re.I).strip() or "your instruction"
+    lines = ["Dear Karthik,", "", "We confirm we have received your email and have updated the pilot's conditions "
+             f"(version {version}), in effect from {now:%d %B %Y, %H:%M} UTC:", ""]
+    lines += [f"- {n}" for n in notes]
+    lines += ["", "If you named a later start date, the change took effect now. The daily report keeps going to this address each evening.",
+              "", "Yours sincerely,", "Anchorline Autopilot", "Research and Execution Desk, Anchorline Capital"]
+    return f"Re: {base}", "\n".join(lines)
+
+
 def process_message(raw: bytes, msg_id: str, cfg: Llm, limits: Limits, key: str, allowed: str,
                     generate=llm.generate, ack=None) -> str:
     """One message end to end. Returns a status word. `ack(subject, text)` sends the acknowledgement
@@ -196,7 +207,7 @@ def process_message(raw: bytes, msg_id: str, cfg: Llm, limits: Limits, key: str,
     logs.log("conditions", version=version, source="email", notes=notes, **new)
     logs.log("inbox", msg_id=msg_id, sender=who, subject=subject, status="applied", version=version, notes=notes)
     if ack:
-        ack(f"[Anchorline Pilot] Conditions updated (v{version})", "\n".join(notes))
+        ack(*ack_letter(subject, version, notes, datetime.now(timezone.utc)))
     return "applied"
 
 

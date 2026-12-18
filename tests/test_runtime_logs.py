@@ -52,7 +52,7 @@ def test_repo_has_no_keys_or_sender():
 # hard rule 13
 def test_cron_weekday_names_and_cloudflare_cap():
     for c in trigger.github_crons() + trigger.cloudflare_crons():
-        assert c == trigger.INBOX_HOURLY or c.endswith(" * * MON-FRI")
+        assert c in (trigger.INBOX_HOURLY, trigger.INBOX_FAST) or c.endswith(" * * MON-FRI")
         assert "1-5" not in c
     assert len(trigger.cloudflare_crons()) <= 5
 
