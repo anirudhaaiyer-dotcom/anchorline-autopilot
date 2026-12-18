@@ -60,3 +60,5 @@
 {"ts": "2026-12-18T13:07:47.225787+00:00", "msg_id": "7a57382a5110216e", "sender": "s***@pg27.mesaschool.co", "subject": "Change to pilot conditions: 5% limit per stock", "status": "applied", "version": 1, "notes": ["max_position_pct: set to 5."]}
 {"ts": "2026-12-18T13:07:49.162895+00:00", "msg_id": "443b72b2e31a90dd", "status": "ignored", "reason": "sender_mismatch"}
 {"ts": "2026-12-18T14:07:47.590718+00:00", "msg_id": "fba3279edda6d979", "status": "ignored", "reason": "sender_mismatch"}
+{"ts": "2026-12-18T15:07:38.600171+00:00", "msg_id": "ec9e8976a5898644", "status": "ignored", "reason": "sender_mismatch"}
+{"ts": "2026-12-18T15:07:38.689531+00:00", "msg_id": "eafaa8b33258d177", "status": "ignored", "reason": "sender_mismatch"}
