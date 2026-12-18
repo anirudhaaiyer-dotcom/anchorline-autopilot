@@ -1,2 +1,3 @@
 {"ts": "2026-12-15T15:31:13.827009+00:00", "run_id": "2026-12-15-open", "symbol": "TSLA", "side": "buy", "codes": ["wide_spread"]}
 {"ts": "2026-12-16T14:45:38.341770+00:00", "run_id": "2026-12-16-open", "symbol": "PFE", "side": "buy", "codes": ["duplicate"]}
+{"ts": "2026-12-18T17:06:46.706287+00:00", "run_id": "2026-12-18-midday", "symbol": "DIS", "side": "buy", "codes": ["no_entry_day"]}
