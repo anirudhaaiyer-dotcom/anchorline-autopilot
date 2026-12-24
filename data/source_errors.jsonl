@@ -27,3 +27,7 @@
 {"ts": "2026-12-23T17:04:30.175394+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=LLY+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-23T17:04:34.382658+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=CVX+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-23T17:05:12.997566+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=COST+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-24T14:41:09.832397+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=MSFT+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-24T14:41:11.879103+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=AVGO+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-24T14:43:00.389974+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=UPS+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-24T14:43:01.701887+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=LMT+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
