@@ -31,3 +31,6 @@
 {"ts": "2026-12-24T14:41:11.879103+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=AVGO+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-24T14:43:00.389974+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=UPS+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-24T14:43:01.701887+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=LMT+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-24T17:04:01.856751+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=INTC+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-24T17:04:04.320665+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=TXN+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-24T17:04:05.093289+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=IBM+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
