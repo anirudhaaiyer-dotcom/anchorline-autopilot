@@ -609,3 +609,4 @@
 {"ts": "2026-12-25T16:22:39.341973+00:00", "run_id": "2026-12-25-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 20}"}
 {"ts": "2026-12-25T16:37:37.097745+00:00", "run_id": "2026-12-25-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 20}"}
 {"ts": "2026-12-25T16:52:37.610737+00:00", "run_id": "2026-12-25-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 20}"}
+{"ts": "2026-12-25T17:03:53.698750+00:00", "run_id": "2026-12-25-midday", "job": "midday", "status": "skipped", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "market closed"}
