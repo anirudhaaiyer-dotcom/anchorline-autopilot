@@ -771,3 +771,4 @@
 {"ts": "2026-12-27T06:07:38.199192+00:00", "run_id": "2026-12-27-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 20}"}
 {"ts": "2026-12-27T06:22:37.208554+00:00", "run_id": "2026-12-27-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 20}"}
 {"ts": "2026-12-27T06:37:38.614598+00:00", "run_id": "2026-12-27-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 20}"}
+{"ts": "2026-12-27T06:52:50.081276+00:00", "run_id": "2026-12-27-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 19, 'ignored': 1}"}
