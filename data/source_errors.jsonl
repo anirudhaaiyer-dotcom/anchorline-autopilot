@@ -34,3 +34,8 @@
 {"ts": "2026-12-24T17:04:01.856751+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=INTC+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-24T17:04:04.320665+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=TXN+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-24T17:04:05.093289+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=IBM+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-28T14:41:39.964037+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=HD+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-28T14:41:57.142433+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=ABT+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-28T14:42:00.318502+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=CAT+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-28T14:42:58.840436+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=CVX+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-28T14:43:01.286271+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=CAT+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
