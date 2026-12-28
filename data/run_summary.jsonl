@@ -913,3 +913,4 @@
 {"ts": "2026-12-28T15:37:40.961658+00:00", "run_id": "2026-12-28-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 19, 'ignored': 1}"}
 {"ts": "2026-12-28T15:52:42.385437+00:00", "run_id": "2026-12-28-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 20}"}
 {"ts": "2026-12-28T16:07:54.081361+00:00", "run_id": "2026-12-28-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 20}"}
+{"ts": "2026-12-28T16:22:38.777770+00:00", "run_id": "2026-12-28-inbox", "job": "inbox", "status": "ok", "errors": [], "buys": [], "sells": [], "rejections": [], "note": "{'status': 'ok', 'already_processed': 17, 'ignored': 3}"}
