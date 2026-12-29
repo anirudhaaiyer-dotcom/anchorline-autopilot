@@ -76,3 +76,4 @@
 {"ts": "2026-12-28T14:43:51.998035+00:00", "job": "propose", "prompt": "propose-v1+playbook-v1", "prompt_sha": "3fd6d7d27bfc", "model": "gemini-3.5-flash-lite", "tokens_in": 4861, "tokens_out": 688, "attempt": 1}
 {"ts": "2026-12-28T17:06:24.946629+00:00", "job": "propose", "prompt": "propose-v1+playbook-v1", "prompt_sha": "3fd6d7d27bfc", "model": "gemini-3.5-flash-lite", "tokens_in": 5398, "tokens_out": 1133, "attempt": 1}
 {"ts": "2026-12-29T13:31:13.395350+00:00", "job": "summary", "prompt": "summary-v1", "model": "gemini-3.5-flash-lite", "tokens_in": 203, "tokens_out": 84, "attempt": 1}
+{"ts": "2026-12-29T14:43:43.108257+00:00", "job": "propose", "prompt": "propose-v1+playbook-v1", "prompt_sha": "3fd6d7d27bfc", "model": "gemini-3.5-flash-lite", "tokens_in": 4865, "tokens_out": 975, "attempt": 1}
