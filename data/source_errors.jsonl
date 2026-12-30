@@ -47,3 +47,9 @@
 {"ts": "2026-12-29T14:41:56.563287+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=NVDA+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-29T14:42:01.814219+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=CRM+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-29T17:04:21.768965+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=LLY+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-30T14:41:14.505868+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=AVGO+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-30T14:41:23.787232+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=GOOGL+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-30T14:41:24.521058+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=META+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-30T14:41:25.523483+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=NFLX+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-30T14:42:04.424357+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=AMD+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-30T14:42:08.289106+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=QCOM+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
