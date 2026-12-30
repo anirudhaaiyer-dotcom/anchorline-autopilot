@@ -53,3 +53,4 @@
 {"ts": "2026-12-30T14:41:25.523483+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=NFLX+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-30T14:42:04.424357+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=AMD+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-30T14:42:08.289106+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=QCOM+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-30T17:05:29.791969+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=CVX+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
