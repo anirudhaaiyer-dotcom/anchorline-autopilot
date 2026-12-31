@@ -7,3 +7,4 @@
 {"ts": "2026-12-22T17:06:31.305989+00:00", "run_id": "2026-12-22-midday", "symbol": "XOM", "side": "buy", "codes": ["wide_spread", "no_entry_day"]}
 {"ts": "2026-12-23T17:08:48.161715+00:00", "run_id": "2026-12-23-midday", "symbol": "BA", "side": "buy", "codes": ["no_entry_day"]}
 {"ts": "2026-12-30T17:06:20.915892+00:00", "run_id": "2026-12-30-midday", "symbol": "XOM", "side": "buy", "codes": ["no_entry_day"]}
+{"ts": "2026-12-31T14:43:38.800990+00:00", "run_id": "2026-12-31-open", "symbol": "GE", "side": "buy", "codes": ["wide_spread", "no_entry_day"]}

@@ -54,3 +54,14 @@
 {"ts": "2026-12-30T14:42:04.424357+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=AMD+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-30T14:42:08.289106+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=QCOM+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
 {"ts": "2026-12-30T17:05:29.791969+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=CVX+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-31T14:41:10.247782+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=AAPL+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-31T14:41:12.145806+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=NVDA+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-31T14:41:19.856370+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=IBM+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-31T14:41:36.085947+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=MS+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-31T14:41:44.935014+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=XOM+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-31T14:41:46.543582+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=COP+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-31T14:41:49.898692+00:00", "source": "google_news", "url": "https://news.google.com/rss/search?q=GE+stock+when:1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-31T14:42:04.727852+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=CSCO+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-31T14:42:11.319110+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=GOOGL+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-31T14:42:47.977878+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=CVX+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
+{"ts": "2026-12-31T14:42:58.072205+00:00", "source": "google_news_analyst", "url": "https://news.google.com/rss/search?q=LMT+stock+analyst+%28upgrade+OR+downgrade+OR+%22price+target%22%29+when%3A1d&hl=en-US&gl=US&ceid=US:en", "status": 429}
